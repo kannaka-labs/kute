@@ -329,6 +329,19 @@ time, 25 of them still there after 2010, the two strongest being one
 storm declared twice. Its README says why a weaker control (24) was
 the wrong bar, and what a second reading by state finds.
 
+`examples/ui-events` gives KUTE four jobs on made-up interface events
+with the truth written down: pack them, name the workflows that recur,
+predict the next event and notice a planted change, and keep a
+vocabulary stable while it grows. On 20,018 events the events container
+holds every record exactly in 111,053 bytes: 27 to 48% smaller than the
+same JSON under gzip, zstd, Brotli or xz, level with renamed MessagePack
+under xz, and 24% larger than a fifty-line hand-written coding that
+stores times as differences. On a few hundred events it loses to
+compressed JSON, and a one-event message is 1,208 bytes where its JSON
+is 127. Its README lists every baseline, the wins, the losses, what
+moved across three seeds and two sizes, and fifteen things KUTE could
+not do.
+
 `examples/log-archive` is a separate application built on the published
 Python package: it archives a public 70 MB server log with an exact round
 trip and checks discovered event sequences on sessions it had not seen.
