@@ -115,6 +115,10 @@ Added in v0.3:
 * `kute events pack|unpack|inspect`: complete event records (entity, time
   and every other field) kept exactly and stored by column. See
   `docs/events.md`.
+* `kute events stream pack|append|unpack|inspect`: the same records as
+  small messages, the header once and then frames with a count and a
+  checksum. A frame is read only after every frame before it. See
+  `docs/events-stream.md`.
 * An experiment on layered vocabularies with local ids, which found no
   reason to add them: `docs/layered.md`.
 * A first measurement of composed token representations (sum, rotated

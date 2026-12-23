@@ -1,6 +1,6 @@
 """Writes this example's README from a report of ui_events.py.
 
-    python -X utf8 examples/ui-events/readme.py REPORT.json [--others OTHER-RUNS.json] [--note "TEXT"] > README.md
+    python -X utf8 examples/ui-events/readme.py REPORT.json [--others OTHER-RUNS.json] [--before OLDER-REPORT.json] [--files NAME] [--note "TEXT"] > README.md
     python -X utf8 examples/ui-events/readme.py --headlines REPORT.json [REPORT.json ...] > OTHER-RUNS.json
 
 Every figure and every "win" or "loss" below is worked out from the
@@ -10,12 +10,20 @@ figures that carry a verdict out of several reports (other seeds, the
 quick size), so that the page can say where a result depends on the
 draw or on the size. `--note` adds one sentence to the caveat about
 times, for what a report cannot know (how busy the machine was).
+`--before` is a report of the same size and seed from an earlier KUTE,
+for the short table of what changed; `--files` is the part of the report
+file names after `report-full-`, when it is not the version.
+`--figures FILE` writes every figure formatted by `n` or `pct`, as shown
+and as it was before rounding, so that a number on the page that is in
+no report (because it was worked out here) can still be looked up.
 """
 import json
 import sys
 
 ZSTD_CONTAINER = "KUTE events container (zstd columns)"
 RENAMED_CONTAINER = "KUTE events container (zstd columns) on the renamed form"
+OLD_CONTAINER = "KUTE events container (zstd columns, --old-format: what KUTE 0.10 wrote)"
+STREAM = "KUTE events stream, one frame a message (a frame needs every frame before it)"
 FIXED = "plain coding, format tables"
 BARE = "no frame header"
 STANDARD = ("JSON", "CBOR", "MessagePack")
@@ -23,10 +31,19 @@ OTHER = "other: a real run inside one workflow that was not planted by name"
 FALSE = "false: spans two workflows"
 
 
+# Every figure this script puts on the page through `n` or `pct`, as it
+# is shown and as it was before rounding. Many are worked out here from
+# the report (a difference, a mean, a ratio) and are in no report as
+# such; `--figures FILE` writes them down so that they can be looked up.
+FIGURES = {}
+
+
 def n(value, digits=0):
     if value is None:
         return "never"
-    return f"{value:,.{digits}f}" if digits else f"{round(value):,}"
+    shown = f"{value:,.{digits}f}" if digits else f"{round(value):,}"
+    FIGURES.setdefault(shown, set()).add(value)
+    return shown
 
 
 def pct(a, b):
@@ -34,9 +51,12 @@ def pct(a, b):
     if a == b:
         return "the same"
     if a >= 3 * b:
-        return f"{a / b:,.0f} times as large"
-    share = abs(1 - a / b)
-    return (f"{share:.1%}" if share < 0.0095 else f"{share:.0%}") + f" {'smaller' if a < b else 'larger'}"
+        shown = f"{a / b:,.0f} times as large"
+    else:
+        share = abs(1 - a / b)
+        shown = (f"{share:.1%}" if share < 0.0095 else f"{share:.0%}") + f" {'smaller' if a < b else 'larger'}"
+    FIGURES.setdefault(shown, set()).add(f"{a} against {b}")
+    return shown
 
 
 def table(head, rows, right=()):
@@ -93,6 +113,9 @@ def headline(r):
         "container against the smallest standard format": pct(kev["whole"], standard["mean_bytes"]["whole"]),
         "container against the smallest rival without shared context": pct(kev["whole"], top["mean_bytes"]["whole"]),
         "events container, one event, bytes": kev["1"],
+        "events container written the 0.10 way, whole stream, bytes": whole(OLD_CONTAINER),
+        "events stream, one event a frame, mean bytes": records[STREAM]["mean_bytes"]["1"] if STREAM in records else None,
+        "events stream, the whole stream in one frame, bytes": whole(STREAM),
         "test events with a name training lacks": pack["names_not_seen_in_training"]["events_in_whole"],
         "sequence-bpe 512, workflow order: pairs found": f"{name['vocabularies']['workflow order, 512']['planted_pairs_found']} of {name['vocabularies']['workflow order, 512']['planted_pairs']}",
         "sequence-bpe 512, workflow order: runs across workflows": f"{name['vocabularies']['workflow order, 512']['kinds'].get(FALSE, 0)} of {name['vocabularies']['workflow order, 512']['runs']}",
@@ -109,13 +132,15 @@ def headline(r):
     }
 
 
-def render(r, others=None, note=""):
+def render(r, others=None, note="", before=None, files=None):
     pack, name, predict, stable, exact = r["pack"], r["name"], r["predict"], r["stable"], r["exact_records"]
     classes = list(pack["messages"])
     records = {row["method"]: row for row in pack["records"]}
     symbols = {row["method"]: row for row in pack["symbols_only"]}
     whole_events = pack["events_in_whole"]
     wins, losses, reach = [], [], []
+    build = f" ({r['build']})" if r.get("build") else ""
+    files = files or r["kute"].replace(" ", "-")
 
     def judge(better, text):
         (wins if better else losses).append(text)
@@ -141,6 +166,10 @@ def render(r, others=None, note=""):
     for rival in json_rivals:
         other = records[rival]["mean_bytes"]["whole"]
         judge(kev["whole"] < other, f"Pack, whole stream, same input bytes: the events container is {n(kev['whole'])} bytes against {n(other)} for {rival} ({pct(kev['whole'], other)}).")
+    old = records[OLD_CONTAINER]["mean_bytes"]
+    stream = records[STREAM]["mean_bytes"]
+    stream_runs = pack["stream"]["runs"]
+    judge(kev["whole"] < old["whole"], f"Pack, ids stored as numbers: the events container is {n(kev['whole'])} bytes against {n(old['whole'])} for the same command writing only what KUTE 0.10 wrote ({pct(kev['whole'], old['whole'])}). Nothing else differs between the two files.")
     standard = best(records, "whole", free=True, only=STANDARD)
     judge(kev["whole"] < standard["mean_bytes"]["whole"], f"Pack, whole stream, against JSON, CBOR or MessagePack, plain or renamed, with any of the four general compressors and no shared context: the smallest is {standard['method']} at {n(standard['mean_bytes']['whole'])} bytes; the events container is {n(kev['whole'])} ({pct(kev['whole'], standard['mean_bytes']['whole'])}).")
     top = best(records, "whole", free=True)
@@ -170,7 +199,12 @@ def render(r, others=None, note=""):
     for cls in classes[:-1]:
         plain_json = records["JSON"]["mean_bytes"][cls]
         top_small = best(records, cls, free=True)
-        judge(kev[cls] < top_small["mean_bytes"][cls], f"Pack, messages of {cls} event{'s' if cls != '1' else ''}: the events container is {n(kev[cls])} bytes a message, against {n(plain_json)} for the JSON it carries and {n(top_small['mean_bytes'][cls], 1)} for the smallest rival without shared context ({top_small['method']}).{' The container has a fixed cost of about ' + n(kev['1'] - plain_json) + ' bytes: a header that lists every column, and a compressed column for each field.' if cls == '1' else ''}")
+        standard_small = best(records, cls, free=True, only=STANDARD)
+        run = stream_runs[cls]
+        needs = "A frame is read only after every frame before it; the rival's messages each stand alone."
+        judge(stream[cls] < standard_small["mean_bytes"][cls], f"Small messages, {cls} event{'s' if cls != '1' else ''} a frame: a frame of the events stream is {n(stream[cls], 1)} bytes on average over the whole test stream (first frame {n(run['first_frame_bytes'])}, largest {n(run['largest_frame_bytes'])}), against {n(standard_small['mean_bytes'][cls], 1)} for the smallest of JSON, CBOR or MessagePack, plain or renamed, with or without a general compressor ({standard_small['method']}), and {n(plain_json)} for the JSON. {needs}")
+        judge(stream[cls] < top_small["mean_bytes"][cls], f"Small messages, {cls} event{'s' if cls != '1' else ''} a frame, against a hand-written coding: a frame of the events stream is {n(stream[cls], 1)} bytes against {n(top_small['mean_bytes'][cls], 1)} for {top_small['method']} ({pct(stream[cls], top_small['mean_bytes'][cls])}). The frame carries a count, a tag and a checksum, {n(run['frame_overhead_bytes'])} bytes in all, and the rival carries none; the rival knows the format and the stream does not. {needs}")
+        judge(kev[cls] < top_small["mean_bytes"][cls], f"Pack, messages of {cls} event{'s' if cls != '1' else ''}, each a file of its own: the events container is {n(kev[cls])} bytes a message, against {n(plain_json)} for the JSON it carries and {n(top_small['mean_bytes'][cls], 1)} for the smallest rival without shared context ({top_small['method']}).{' The container has a fixed cost of about ' + n(kev['1'] - plain_json) + ' bytes: a header that lists every column, and a compressed column for each field.' if cls == '1' else ''}")
     short_name = lambda m: m.replace("KUTE tokens, ", "").replace(": ", ", ")
     label_of = lambda cls: f"messages of {cls} event{'s' if cls != '1' else ''}" if cls != "whole" else "the whole stream in time order"
     for cls in classes:
@@ -201,6 +235,8 @@ def render(r, others=None, note=""):
     exact_all = all(v["byte_for_byte"] for v in exact.values())
     trips = pack["events_container_round_trips"]
     judge(exact_all and trips["containers checked"] == trips["containers exact"], f"Exact records: all four streams and {n(trips['containers exact'])} of {n(trips['containers checked'])} test messages came back from the events container byte for byte (the unpacked file compared with the source).")
+    stream_exact = all(v["stream_byte_for_byte"] for v in exact.values())
+    judge(stream_exact and trips["streams checked"] == trips["streams exact"], f"Exact records through the stream: all four streams sent one event a frame, and the test stream at {trips['streams checked']} frame sizes, came back byte for byte ({trips['streams exact']} of {trips['streams checked']} frame sizes; the four streams: {'yes' if stream_exact else 'NO'}).")
     odd = r["odd_inputs"]
     odd_bad = [x for x in odd if x["verdict"].startswith(("WRONG", "VALUES"))]
     judge(not odd_bad, f"Untidy inputs to the events container: {len(odd) - len(odd_bad)} of {len(odd)} were handled as the documents say (kept exactly, kept as the same values with the header saying the bytes differ, or refused at pack)." + ("".join(f" Not so: {x['input']} ({x['verdict'].lower()})." for x in odd_bad)))
@@ -277,11 +313,15 @@ def render(r, others=None, note=""):
     judge(all(checks), f"Signing: {sum(checks)} of {len(checks)} checks hold (digest unchanged by signing, verifies in both file forms, refused for another key, for no signature, for a signature moved to another vocabulary, and an altered file refused by both `kute verify` and `kute validate`; the throwaway keys were deleted).")
     refused = [x for x in stable["refusals"] if x["refused"]]
     not_refused = [x for x in stable["refusals"] if not x["refused"]]
-    wins.append(f"Refusals: {len(refused)} of {len(stable['refusals'])} chosen bad inputs were refused with nothing written: every cut, every added byte, every wrong or missing vocabulary whose honest header was still attached, and every limit that was given.")
+    wins.append(f"Refusals: {len(refused)} of {len(stable['refusals'])} chosen bad inputs were refused with nothing written: every cut that the reader was not told to allow, every added byte, every single changed byte, every frame missing or out of place, every wrong vocabulary or stream, and every limit, given or default.")
     for x in not_refused:
         grew = f" It wrote {n(x['output_bytes'])} bytes from {n(x['input_bytes'])} ({n(x['output_bytes'] / x['input_bytes'])} times the input)." if x.get("output_bytes", 0) > 1000 * x.get("input_bytes", 1) else ""
-        other_events = " The output is not the events that were encoded." if x.get("output_is_the_original_events") is False else ""
-        losses.append(f"Not refused: `{x['reader']}` took this input and wrote output: {x['input']}.{other_events}{grew}")
+        if x.get("output_is_the_first_events_and_no_others"):
+            other_events = " It wrote the events up to the cut and no others. That is what the option asks for, and it is the cost of the option: nothing in a stream without its closing frame can show that frames are missing from its end."
+        else:
+            other_events = " The output is not the events that were encoded." if x.get("output_is_the_original_events") is False else ""
+        again = " A checksum is not a signature: whoever can rewrite the file can work the checksum out again, and nothing here stops that." if "worked out again" in x["input"] else ""
+        losses.append(f"Not refused: `{x['reader']}` took this input and wrote output: {x['input']}.{other_events}{grew}{again}")
     sweep = stable["damage_sweep"]
     sweep_rows = []
     for label, row in sweep.items():
@@ -292,7 +332,8 @@ def render(r, others=None, note=""):
         sweep_rows.append([label, row["file_bytes"], total, total - silent - same - partial, same, f"**{silent}**" if silent else 0, partial, f"{cuts.get('refused', 0)} of {sum(cuts.values())}"])
         if "header" in label:
             continue
-        judge(silent == 0 and partial == 0, f"Damage, {label}: {total} single-bit changes, {silent} decoded to other events without complaint" + (f", {partial} failed but left output" if partial else "") + f"; {cuts.get('refused', 0)} of {sum(cuts.values())} cuts refused." + (" The plain token container has no checksum; `--compress` and the events container do." if silent else ""))
+        judge(silent == 0 and partial == 0, f"Damage, {label}: {total} single-bit changes, {silent} decoded to other events without complaint" + (f", {partial} failed but left output" if partial else "") + f"; {cuts.get('refused', 0)} of {sum(cuts.values())} cuts refused." + (" This form has no checksum that catches it." if silent else ""))
+    all_caught = all(sweep_counts(row)[1] == 0 and sweep_counts(row)[3] == 0 for label, row in sweep.items() if label != "message")
     ar = stable["added_runs"]
     judge(ar["tokens_saved"] >= 0.5 * ar["places_in_the_changed_stream"], f"The {g['v3']['added_runs']} runs added by `kute evolve` in 0.3.0 (blocked then failed, on each thing) made the changed stream {ar['tokens_saved']} token{'' if ar['tokens_saved'] == 1 else 's'} shorter, where it has {ar['places_in_the_changed_stream']} such places. The pair alone encodes to one token ({'checked' if ar['the_pair_alone_is_one_token'] else 'it does NOT'}). The likely cause, not confirmed: in the stream `blocked` has already been taken into an older, longer token by the time the new merge is tried.")
 
@@ -308,19 +349,81 @@ def render(r, others=None, note=""):
     level = (f"level with the best of JSON, CBOR or MessagePack under a general compressor ({pct(kev['whole'], standard['mean_bytes']['whole'])} than {standard['method']})" if abs(gap) < 0.02
              else f"{pct(kev['whole'], standard['mean_bytes']['whole'])} than the best of JSON, CBOR or MessagePack under a general compressor ({standard['method']})")
 
+    cols = pack["container_columns"]
+    column_rows = [[f"`{c['name']}`", c["old_kind"], n(c["old_bytes"]), c["kind"] + (f", after the text `{c['text']['prefix']}`" + (f" padded to {c['text']['width']} digits" if c["text"]["width"] else "") if c["text"] else ""), n(c["bytes"]), n(c["bytes"] - c["old_bytes"]) if c["bytes"] != c["old_bytes"] else ""] for c in cols["columns"]]
+    column_rows.append(["the header", "", n(cols["header_bytes"]["old"]), "", n(cols["header_bytes"]["new"]), n(cols["header_bytes"]["new"] - cols["header_bytes"]["old"])])
+    column_rows.append(["**the file**", "", f"**{n(old['whole'])}**", "", f"**{n(kev['whole'])}**", f"**{n(kev['whole'] - old['whole'])}**"])
+    by_name = {c["name"]: c for c in cols["columns"]}
+    time_bytes = by_name["@time"]["bytes"] if "@time" in by_name else 0
+    estimate = pack.get("fields_fixed_within_a_workflow_estimate") or {}
+    worth = {f: v for f, v in estimate.items() if f"f:{f}" in by_name and v["a_value_a_workflow_bytes"] < by_name[f"f:{f}"]["bytes"]}
+    saving = sum(by_name[f"f:{f}"]["bytes"] - v["a_value_a_workflow_bytes"] for f, v in worth.items())
+    estimate_text = (f"The fields {', '.join(f'`{f}`' for f in worth)} never change within a workflow in this corpus, and the container writes them for every event: {', '.join(n(by_name['f:' + f]['bytes']) for f in worth)} bytes. Written once a workflow, as text with zstd -19, they would take {', '.join(n(v['a_value_a_workflow_bytes']) for v in worth.values())}. That is an estimate made in this script, not something KUTE does: about {n(saving)} bytes less, which would put the container near {n(kev['whole'] - saving)} against {n(top['mean_bytes']['whole'])} for the hand-written coding. A hand-written coding could do the same, and real traffic need not have such fields."
+                     if worth else "No field of this corpus is fixed within a workflow and larger in the container than it would be stored once.")
+    stream_rows = [[("the whole stream in one frame" if c == "whole" else f"{c} event{'s' if c != '1' else ''} a frame"), n(v["frames"]), n(v["stream_bytes"]), n(v["mean_frame_bytes"], 1), n(v["first_frame_bytes"]), n(v["smallest_frame_bytes"]), n(v["largest_frame_bytes"]), n(v["mean_frame_bytes_second_half"], 1), n(v["stream_bytes"] / whole_events, 2), "yes" if v["exact"] else "NO"] for c, v in stream_runs.items()]
+    frame_overhead = stream_runs["1"]["frame_overhead_bytes"]
+    changed_section = ""
+    if before:
+        b_records = {row["method"]: row for row in before["pack"]["records"]}
+        b_kev = b_records[ZSTD_CONTAINER]["mean_bytes"]
+        b_ref = before["stable"]["refusals"]
+        b_total, b_silent, _, _ = sweep_counts(before["stable"]["damage_sweep"]["plain token container, every id byte"])
+        m_total, m_silent, _, _ = sweep_counts(sweep["plain token container, every id byte"])
+        said = lambda rows, part: next((("refused" if x["refused"] else f"NOT refused, wrote {n(x.get('output_bytes', 0))} bytes") for x in rows if part in x["input"]), "not tried")
+        flag = lambda rep_: next((x["verdict"] for x in rep_["odd_inputs"] if x["input"] == "an empty line between two records"), "not tried")
+        changed_rows = [
+            ["events container, whole test stream, bytes", n(b_kev["whole"]), n(kev["whole"])],
+            ["one event sent by itself, bytes", f"{n(b_kev['1'])} (a container)", f"{n(stream['1'], 1)} (a frame of a stream, mean) or {n(kev['1'])} (a container)"],
+            ["10 events sent together, bytes", f"{n(b_kev['10'])} (a container)", f"{n(stream['10'], 1)} (a frame, mean) or {n(kev['10'])} (a container)"],
+            ["chosen bad inputs refused", f"{sum(x['refused'] for x in b_ref)} of {len(b_ref)}", f"{len(refused)} of {len(stable['refusals'])}"],
+            ["a few hundred bytes that claim 50,000 tokens, no limit given", said(b_ref, "no limit given"), said(stable["refusals"], "no limit given")],
+            ["plain token container, the digest in the header rewritten", said(b_ref, "rewritten to the reader's"), said([x for x in stable["refusals"] if "worked out again" not in x["input"]], "rewritten to the reader's")],
+            ["plain token container, one bit changed in an id byte: decoded to other events", f"{b_silent} of {b_total}", f"{m_silent} of {m_total}"],
+            ["an empty line between two records", flag(before).lower(), flag(r).lower()],
+        ]
+        changed_section = f"""
+## What changed since {before['kute']}
+
+The same corpus and seed, run with {before['kute']} (`report-{before['size']}-{before['kute'].replace(' ', '-')}.json`)
+and with this build. Both columns are measured.
+
+{table(["measure", before["kute"], f"this build{build}"], changed_rows)}
+
+What the changes cost:
+
+* **Older programs cannot read the new files.** A token container
+  written by this build (formats 3 and 4) and an events container that
+  stores ids as numbers (format 2) are refused by KUTE 0.10 and earlier.
+  `kute encode --old-format` and `kute events pack --old-format` write
+  the old forms; the old forms are still read.
+* **The checksum is 8 bytes a token container and one hash pass on each
+  side**; in a stream it is 4 bytes a frame, which lets about one
+  damaged frame in four thousand million through. Neither is a
+  signature.
+* **A default limit can refuse an honest file.** Output above 1,000
+  times the file, or above 1 GiB, needs `--max-bytes`.
+* **`byte_exact` costs one more hash pass at pack time**, and a
+  container packed by 0.10 keeps the flag it was given.
+* **An earlier version of this page was wrong on one point.** It said
+  the events container does not store times as differences. It did,
+  in 0.10 already; the gap to the hand-written coding was in the ids
+  and in the fields repeated for every event.
+"""
+
     # ---------------------------------------------------------------- other runs
     other_section = ""
     if others:
         keys = [key for key in others[0] if key != "run"]
         mine = f"{r['size']}, seed {r['seed']}"
-        cols = sorted(others, key=lambda h: (h["run"] != mine, h["run"].split(",")[0] != r["size"], h["run"]))
+        runs = sorted(others, key=lambda h: (h["run"] != mine, h["run"].split(",")[0] != r["size"], h["run"]))
         fmt = lambda v: n(v, 1 if isinstance(v, float) and v % 1 else 0) if isinstance(v, (int, float)) else v
-        differs = [key for key in keys if len({str(h[key]) for h in cols}) > 1 and not isinstance(cols[0][key], (int, float))]
-        sizes = sorted({h["run"].split(",")[0] for h in cols}, key=lambda size: size != r["size"])
-        by_size = lambda key: "; ".join(f"{size}, seeds " + "/".join(h["run"].split("seed ")[1] for h in cols if h["run"].startswith(size + ",")) + ": " + " / ".join(str(fmt(h[key])) for h in cols if h["run"].startswith(size + ",")) for size in sizes)
+        differs = [key for key in keys if len({str(h[key]) for h in runs}) > 1 and not isinstance(runs[0][key], (int, float))]
+        sizes = sorted({h["run"].split(",")[0] for h in runs}, key=lambda size: size != r["size"])
+        by_size = lambda key: "; ".join(f"{size}, seeds " + "/".join(h["run"].split("seed ")[1] for h in runs if h["run"].startswith(size + ",")) + ": " + " / ".join(str(fmt(h[key])) for h in runs if h["run"].startswith(size + ",")) for size in sizes)
         notes = {
             "container against the smallest standard format": "**Packing and size.** The events container against the best of JSON, CBOR or MessagePack with a general compressor",
             "container against the smallest rival without shared context": "The events container against the best hand-written coding",
+            "events stream, one event a frame, mean bytes": "**The stream.** One event a frame, mean bytes a frame over the whole test stream",
             "drift windows flagged: without the new things": "**The order change.** With the new things taken out, what is left is the new order of events and the change in rates. Windows flagged",
             "drift windows flagged: everything that changed": "**Everything that changed.** Windows flagged",
             "drift windows flagged: timing only (also without development, in both halves)": "**Timing only**, where no symbol changed and a flag is a false alarm. Windows flagged",
@@ -328,22 +431,22 @@ def render(r, others=None, note=""):
             "plain token container, one bit changed in an id byte: decodes to other events": "**Damage to a plain token container.** One bit changed in an id byte, decoded to other events without complaint",
             "chosen bad inputs refused": "Chosen bad inputs refused",
         }
-        moves = [f"* {text} ({by_size(key)})." for key, text in notes.items() if key in cols[0]]
+        moves = [f"* {text} ({by_size(key)})." for key, text in notes.items() if key in runs[0]]
         other_section = f"""
 ## Other seeds and the quick size
 
-One seed is one draw. The same script was run on {len(cols)} corpora: `--size full`
-and `--size small`, each with seeds {', '.join(sorted({h['run'].split('seed ')[1] for h in cols}))}. The first column is the run
-this page is written from. The figures are in `other-runs-{r['kute'].replace(' ', '-')}.json`,
+One seed is one draw. The same script was run on {len(runs)} corpora
+({'; '.join(h['run'] for h in runs)}), all with this build. The first column is the run
+this page is written from. The figures are in `other-runs-{files}.json`,
 made by `readme.py --headlines`.
 
-{table(["measure"] + [h["run"] for h in cols], [[key] + [fmt(h[key]) for h in cols] for key in keys], right=range(1, len(cols) + 1))}
+{table(["measure"] + [h["run"] for h in runs], [[key] + [fmt(h[key]) for h in runs] for key in keys], right=range(1, len(runs) + 1))}
 
 What moves from run to run, read off that table:
 
 {chr(10).join(moves)}
 
-The same in every run: {'; '.join(key for key in keys if key not in differs and not isinstance(cols[0][key], (int, float)))}.
+The same in every run: {'; '.join(key for key in keys if key not in differs and not isinstance(runs[0][key], (int, float)))}.
 """
 
     # ---------------------------------------------------------------- the page
@@ -363,14 +466,19 @@ ones that beat KUTE included.
     python -X utf8 examples/ui-events/readme.py WORK_DIR/report-small.json
 
 This page itself was made with
-`readme.py report-full-kute-0.10.0.json --others other-runs-kute-0.10.0.json --note "..."`.
+`readme.py report-{r['size']}-{files}.json{' --others other-runs-' + files + '.json' if others else ''}{' --before report-' + before['size'] + '-' + before['kute'].replace(' ', '-') + '.json' if before else ''} --files {files} --note "..."`.
 One script runs everything, from the seed to the tables. `--size small`
-is the quick setting (a minute or two; `report-small-kute-0.10.0.json`).
-`--size full` is the run this page was written from
-(`report-full-kute-0.10.0.json`, {n(r['seconds'])} seconds, {n(r['kute_commands_run'])} `kute` commands);
+is the quick setting (a minute or two; `report-small-{files}.json`).
+`--size {r['size']}` is the run this page was written from
+(`report-{r['size']}-{files}.json`, {n(r['seconds'])} seconds, {n(r['kute_commands_run'])} `kute` commands);
 add `--seed N` for another draw, `--report FILE` to choose where the
 report goes. Every figure on this page, and each line under Wins and
-Losses, comes from that report through `readme.py`. Python 3.10 or later
+Losses, comes from that report through `readme.py`. Many are worked
+out there (a difference, a mean, a share) and are in no report as such:
+`--figures FILE` writes down each figure `readme.py` formats, as shown
+and before rounding (`figures-{r['size']}-{files}.json` for this page; times
+and memory written with a fixed number of decimals are in the report
+unrounded and not in that file). Python 3.10 or later
 and Node 22.18 or later. `zstandard`, `cbor2` and `msgpack` are used
 when installed; rows that need a missing one are left out{' (missing in this run: ' + ', '.join(r['not_installed']) + ')' if r['not_installed'] else ''}. Brotli comes
 from Node, gzip and xz from Python. `--glyphs` is a checkout of the
@@ -399,7 +507,7 @@ stream. No person and no application was observed.
 
 {table(["stream", "events", "bytes", "sha256 matches the generator's lock file"], [[key, n(v["events"]), n(v["bytes"]), lock_cell(v)] for key, v in r["corpus"].items()], right=(1, 2))}
 
-Seed {r['seed']}, size `{r['size']}`, {r['kute']}. The training stream has {r['symbols']['in_train']} different symbols;
+Seed {r['seed']}, size `{r['size']}`, {r['kute']}{build}. The training stream has {r['symbols']['in_train']} different symbols;
 the format allows {r['symbols']['the_format_allows']}.
 
 ## Standing caveats
@@ -421,7 +529,13 @@ the format allows {r['symbols']['the_format_allows']}.
 * **"ids alone" is not a file.** Those rows are a token container with
   its header taken off by the script. No `kute` command writes or reads
   that form, and it has no vocabulary check, no count and no checksum.
-  It shows what a stream mode could reach; it is not counted as a win.
+  It shows what a stream of tokens could reach; it is not counted as a
+  win. The stream that exists (`kute events stream`) carries whole
+  records and uses no vocabulary.
+* **A frame of a stream is not a message that stands alone.** It is
+  read only after every frame before it. Every other row for small
+  messages is a message that can be read by itself, so the two are not
+  the same service, and each line that compares them says so.
 * **Settings were not tuned.** Where a command has settings, one was
   chosen before the result was seen and it is named beside the figure.
   In two places (`kute discover --top`, `kute live --max-patterns`) the
@@ -435,10 +549,10 @@ the format allows {r['symbols']['the_format_allows']}.
 
 | job | does well | loses | next step |
 |---|---|---|---|
-| 1. Pack | whole streams of complete records, exactly, in one file with no setup: {n(kev['whole'])} bytes for {n(whole_events)} events, {json_words}; {level} | a hand-written coding that knows the format, with a general compressor and no shared context, is smaller ({top['method']}: {n(top['mean_bytes']['whole'])}; the container is {pct(kev['whole'], top['mean_bytes']['whole'])}); small messages: {n(kev['1'])} bytes for one event that is {n(records['JSON']['mean_bytes']['1'])} bytes of JSON; short streams | a stream mode (header once, then small frames); time and id columns coded as differences |
+| 1. Pack | whole streams of complete records, exactly, in one file with no setup: {n(kev['whole'])} bytes for {n(whole_events)} events, {json_words}; {level}; small messages as frames of a stream: {n(stream['1'], 1)} bytes for one event that is {n(records['JSON']['mean_bytes']['1'])} bytes of JSON | a hand-written coding that knows the format, with a general compressor and no shared context, is smaller ({top['method']}: {n(top['mean_bytes']['whole'])}; the container is {pct(kev['whole'], top['mean_bytes']['whole'])}), and smaller for small messages too ({n(best(records, '1', free=True)['mean_bytes']['1'], 1)} bytes for one event, with no checksum); a frame needs every frame before it; one event as a file of its own is still {n(kev['1'])} bytes; short streams | store once what is fixed within an entity; a way into a stream from the middle; a stream of tokens |
 | 2. Name | the planted workflows turn up as tokens ({pick['planted_pairs_found']} of {pick['planted_pairs']} pairs at 512, {big['planted_pairs_found']} at 4096); `kute discover` lists {d['planted_pairs_found']} of {d['planted_pairs']}, more than a plain count of as many runs ({same_count['planted_pairs_found']}) | trained tokens run across workflow boundaries ({false} of {pick['runs']} runs at 512, {big['kinds'].get(FALSE, 0)} of {big['runs']} at 4096); discover lists the motifs among {n(d['runs'])} runs and does not rank them first; a count of 2 and 3 event runs finds {short_count['planted_pairs_found']} | one record per workflow in `kute train`; a ranking that puts closed, named patterns first |
 | 3. Predict and drift | well calibrated odds on held-out workflows; in this run new names were flagged in {everything['flagged_after']} windows after the change and the new order alone in {order_change['flagged_after']}, with {everything['flagged_before']} before | top-1 equal to a small table, not better; a change in rates alone and a change in timing are not flagged by surprise; the order change needs traffic to show; KUTE gives numbers, the verdict is the script's | a cut by time or by file, and a command that compares two periods |
-| 4. Stable vocabulary | ids never move, growth is append-only, signatures hold, {len(refused)} of {len(stable['refusals'])} chosen bad inputs refused; the compressed token container and the events container caught every damaged byte tried | the plain token container has no checksum; the header that names the vocabulary is not protected; `kute decode` has no size limit unless asked; runs added later are mostly unused ({ar['tokens_saved']} of {ar['places_in_the_changed_stream']} places) | a checksum and a default limit; let added runs take part in encoding |
+| 4. Stable vocabulary | ids never move, growth is append-only, signatures hold, {len(refused)} of {len(stable['refusals'])} chosen bad inputs refused; {'every container and the stream caught every damaged byte tried' if all_caught else 'not every form caught every damaged byte tried (see the damage table)'} | a checksum is not a signature: {sum('worked out again' in x['input'] for x in not_refused)} inputs rewritten with their checksum worked out again were read; an open stream that the reader allows can have lost its end; runs added later are mostly unused ({ar['tokens_saved']} of {ar['places_in_the_changed_stream']} places) | a keyed check or a signature for sequences and streams; let added runs take part in encoding |
 
 The figures behind each cell follow. The lists of wins and losses at the
 end are worked out from the report by `readme.py`, one comparison each.
@@ -490,6 +604,75 @@ Peak memory of `kute events pack` on the whole test stream: {n(pack['peak_memory
 The whole-stream time of a `kute` row is one command run alone; the
 small messages were packed eight at a time.
 
+### What storing ids as numbers changed
+
+`kute events pack` now writes a column in whichever of its ways is
+smallest: as text, or, for whole numbers and for names that are one
+text followed by a number (`w0033039`), as numbers or as their
+differences. The header records the choice for each column. The same
+whole test stream, packed with `--old-format` (only what KUTE 0.10
+wrote) and without; bytes of each column as stored:
+
+{table(["column", "0.10 kind", "0.10 bytes", "kind now", "bytes now", "change"], column_rows, right=(2, 4, 5))}
+
+The time column is {n(time_bytes)} bytes of the {n(kev['whole'])}, and it did not change:
+times were already differences in 0.10 (from the event before in the
+file here; `pack` also tries the event before of the same workflow and
+keeps the smaller). {estimate_text}
+
+Costs: a container that uses any of the new ways says `"format": 2`,
+and KUTE 0.10 refuses it by that number; `--old-format` writes format 1.
+Choosing means writing some columns two or three ways at pack time. One
+event as a file of its own is {n(kev['1'])} bytes ({n(old['1'])} the 0.10 way): the
+header and a compressed column for each field are a fixed cost that
+this change does not touch.
+
+### The stream
+
+`kute events stream pack` writes the header once ({n(stream_runs['1']['start_bytes'])} bytes here)
+and then frames. Writer and reader keep the same small memory: the
+field names, the sets of fields a record has, and for each field the
+{255} values it held most recently. A value seen lately costs one byte;
+a new one is sent as what it shares with the last new one and the rest;
+a time is the difference from the event before. A frame carries a count
+of events, a two-byte tag of the stream's header and a four-byte
+checksum of everything sent so far ({n(frame_overhead)} bytes in all for a small
+frame). The format is in `docs/events-stream.md`. The whole test stream,
+in time order, at four frame sizes:
+
+{table(["frames of", "frames", "stream, bytes", "mean frame", "first frame", "smallest", "largest", "mean frame, second half", "bytes an event, all told", "byte for byte"], stream_rows, right=range(1, 9))}
+
+The first frames are the dear ones: nothing is remembered yet, so the
+names travel as text. The same stream in one frame with no compression
+of the body is {n(pack['stream']['whole_stream_one_frame_uncompressed_bytes'])} bytes; the memory of recent values does that
+much by itself, and zstd on the frame's body does the rest. The whole
+stream in one piece is {n(kev['whole'])} bytes as an events container and {n(stream['whole'])} as
+a stream of one frame: the {'container' if kev['whole'] < stream['whole'] else 'stream'} is the smaller at this size. A container
+starts with a header of more than a kilobyte and a stream with {n(stream_runs['1']['start_bytes'])} bytes,
+so a short stream favours the stream and a long one the container.
+
+What the stream costs and does not do:
+
+* **A frame cannot be read alone.** It needs every frame before it. One
+  lost frame ends the stream: every later frame fails its checksum. A
+  reader cannot join in the middle. Nothing re-sends or re-starts; that
+  is left to whatever carries the frames.
+* **Both sides hold state**: up to {255} values of at most 64 bytes for
+  each field, and every set of fields seen.
+* **The checksum is four bytes.** A damaged frame passes with a chance
+  of about one in four thousand million. It is not a signature.
+* **A stream is closed by a last frame** that carries the number of
+  events and a digest of the records. Without it a reader refuses the
+  stream unless told `--allow-open`, and then cannot know whether
+  frames are missing from the end.
+* **No vocabulary is used and nothing is learned** from other data.
+  Field values are remembered as they pass; ids that count upwards cost
+  a few bytes each time a new one appears.
+* **The command line reads the whole stream to add one frame**
+  (`kute events stream append`), which costs more with every frame. A
+  sender that stays running uses the library and keeps its writer.
+  One process a message was not timed here.
+
 ### How the result moves with the size of the stream
 
 The same comparison on the first N events of the test stream{', and on the training stream as one larger rung (the slowest rivals left out there)' if any(s['stream'] == 'train' for s in ladder) else ''}.
@@ -536,6 +719,11 @@ somewhere. `kute events pack` then `kute events unpack`, and the
 unpacked file compared byte for byte with the source:
 
 {table(["stream", "events", "source bytes", "container bytes", "byte for byte", "gzip -9 of the source", "zstd -19 of the source", "pack, s", "peak memory, MB"], [[key, n(v["events"]), n(v["bytes"]), n(v["container_bytes"]), "yes" if v["byte_for_byte"] else "NO", n(v["gzip_9_bytes"]), n(v["zstd_19_bytes"]) if v["zstd_19_bytes"] else "", v["pack_seconds"], n((v["pack_peak_memory_bytes"] or 0) / 1e6, 1)] for key, v in exact.items()], right=range(1, 9))}
+
+The same four streams through `kute events stream pack`, one event a
+frame, then `kute events stream unpack`:
+
+{table(["stream", "events", "stream bytes", "bytes an event", "byte for byte", "pack, s", "unpack, s", "peak memory, MB"], [[key, n(v["events"]), n(v["stream_bytes_one_event_a_frame"]), n(v["stream_bytes_one_event_a_frame"] / max(v["events"], 1), 2), "yes" if v["stream_byte_for_byte"] else "NO", v["stream_pack_seconds"], v["stream_unpack_seconds"], n((v["stream_pack_peak_memory_bytes"] or 0) / 1e6, 1)] for key, v in exact.items()], right=range(1, 8))}
 
 The corpus is tidy, so the container was also given inputs that are
 not. "Exact" is the unpacked bytes equal to the source; the header's
@@ -673,23 +861,23 @@ file. These are chosen cases, each one deterministic:
 
 {table(["reader", "input", "refused", "it says, or what it wrote"], [[f"`{x['reader']}`", x["input"], "yes" if x["refused"] else "**NO**", x["says"].replace("kute: ", "").replace("|", "/")[:150] or (f"wrote {n(x['output_bytes'])} bytes" + (", not the events that were encoded" if x.get("output_is_the_original_events") is False else "") if x.get("output_bytes") else "")] for x in stable["refusals"]])}
 
-Three of these deserve a plain sentence each. The header of a token
-container is readable text that names the vocabulary by id, version and
-digest; nothing signs or checks it, so a container whose header is
-rewritten to name the reader's vocabulary decodes under that vocabulary
-to other events. `kute decode` has no size limit unless `--max-units`
-is given, so a few hundred bytes can ask for any amount of output
-(`kute events unpack` has a default limit of 4 GiB). And a plain token
-container has no checksum.
+The rows marked NO are listed again under Losses, each with what it
+means. In short: a token container now ends in a checksum that covers
+its header as well as its ids, and `kute decode` and both unpack
+commands refuse, when no limit is given, output above 1,000 times the
+size of the file (never less than 1 MiB, never more than 1 GiB). A
+checksum is not a signature: the rows where it was "worked out again"
+are someone rewriting a file on purpose, and those are read. A stream
+has the same limit: its frames can be put in another order and sealed
+again, and then only the digest in its closing frame stands in the way,
+which the same person can also write again by packing a new stream.
 
 Damage, swept instead of hand-picked: {sweep['message']}.
 
 {table(["container and bytes tried", "file bytes", "single-bit changes", "refused", "accepted, same output", "accepted, OTHER events", "failed but left output", "cuts refused"], sweep_rows, right=range(1, 8))}
 
-For anything stored or sent, `kute encode --compress` or the events
-container is the form to use until the plain container has a checksum.
-A changed header byte that is accepted with the same output sits in a
-field the decoder does not use.
+{'Every single-bit change tried was refused, in every form.' if all_caught else 'Not every single-bit change was refused: see the column of other events.'} This is a
+sample (one bit in each byte tried), not a proof.{' A changed header byte that is accepted with the same output sits in a field the decoder does not use.' if any(sweep_counts(row)[2] for label, row in sweep.items() if label != 'message') else ''}
 
 Would the grown vocabulary earn its place? `kute shadow` on {stable['shadow']['inputs']}:
 
@@ -698,24 +886,27 @@ Would the grown vocabulary earn its place? `kute shadow` on {stable['shadow']['i
 The decision is information, not a gate. The parent carries each unseen
 name as an escape, every time; the candidate pays once, for its file.
 The horizon is how many times this much traffic the file has to pay for.
-{other_section}
+{changed_section}{other_section}
 ## What KUTE could not do, or did badly
 
 Each is a candidate issue. Where the script did something else instead,
 it says what.
 
-1. **No small-message mode.** Every token container names its
-   vocabulary in a JSON header of about {n(symbols[one]['mean_bytes']['1'] - 1)} bytes, and an events container
-   for one event is {n(kev['1'])} bytes. Interface traffic is small messages. There
-   is no way to send the header once and frames after it. The "ids
-   alone" rows subtract the header in the script. A real stream mode
-   would need what the header gives today in a few bytes a frame: a
-   short tag of the vocabulary digest, a count and a checksum.
-2. **The events container does not code times and ids as
-   differences, and uses no knowledge of the names.** A hand-written
-   coding that stores each time as the difference from the one before
-   is {pct(top['mean_bytes']['whole'], kev['whole'])} than the container on the whole stream, with no shared
-   context. This is the largest packing gap found.
+1. **A stream for records, none for tokens, and no way into a stream
+   from the middle.** `kute events stream` sends the header once and
+   then frames: {n(stream['1'], 1)} bytes for one event, against {n(kev['1'])} for an
+   events container. A frame is read only after every frame before it,
+   so one lost frame ends the stream and a late reader cannot start. A
+   token container still names its vocabulary in every message, in a
+   JSON header of about {n(symbols[one]['mean_bytes']['1'] - 9)} bytes; the "ids alone" rows subtract
+   it in the script.
+2. **The events container is still larger than a hand-written coding**
+   ({pct(kev['whole'], top['mean_bytes']['whole'])} than {top['method']}), after ids
+   became numbers ({n(old['whole'])} to {n(kev['whole'])} bytes). It uses no knowledge of the
+   names, writes for every event the fields that are fixed within a
+   workflow, and says which workflow an event belongs to with a number
+   for every event. The estimate above says what the first of those is
+   worth here.
 3. **`kute train` has no group field.** With the `jsonl-events` adapter
    a file is one record, so `sequence-bpe` merges across the end of one
    workflow and the start of the next. Regrouping the file by workflow
@@ -742,21 +933,30 @@ it says what.
    pattern takes in one input. Comparing two periods is done here by
    reading two reports. `kute signals` is a container for numbers, not a
    detector.
-10. **The plain token container has no checksum, and its header is not
-    protected.** A changed id that is still a valid id decodes to other
-    events, and a rewritten header makes another vocabulary's ids
-    acceptable (see the refusal and damage tables). The compressed
-    container catches a damaged body; its header is as open.
-11. **`kute decode` has no default size limit.** `--max-units` must be
-    given by the caller. This script now gives it on every decode.
-    `kute events unpack` defaults to 4 GiB, which is more than many
-    disks have free.
-12. **`byte_exact` can be wrong.** For a source with an empty line
-    between records the events container's header says the bytes are
-    exact, and they are not: the empty line is dropped. The pack
-    report's source and canonical byte counts differ, and that is the
-    reliable check; so is comparing the files, which is what this
-    script reports.
+10. **A checksum, not a signature.** Token containers and stream
+    frames are now checked, header included, and every single changed
+    bit tried was refused. Someone who rewrites a file and works the
+    checksum out again gets a file that reads as valid ({sum('worked out again' in x['input'] for x in not_refused)} such
+    inputs here were read). A checked token container with its last
+    eight bytes taken off and its format number changed is an old,
+    unchecked container: `kute decode` reads it, with a warning, unless
+    told `--require-checksum`. Vocabularies can be signed; sequences,
+    events containers and streams cannot.
+11. **The default limits are a rule of thumb.** With no limit given,
+    `kute decode` and both unpack commands refuse output above 1,000
+    times the file (at least 1 MiB, at most 1 GiB). An honest, very
+    repetitive file can need more and then has to be given
+    `--max-bytes`. The limit is on output, not on memory: `kute decode`
+    holds four bytes for each token beside the output, so tokens of one
+    byte each take about six times their output in memory, and the
+    default ceiling of 1 GiB then means several GiB. This run did not
+    measure memory under a file made to be hostile; `docs/events.md`,
+    `docs/events-stream.md` and the tests say what was. The library
+    calls have no default.
+12. **`byte_exact` is right only for containers packed from now on.**
+    {'Every untidy input tried here got the right flag.' if not odd_bad else 'An untidy input here still got the wrong flag (see the table).'} A container packed by KUTE 0.10
+    or earlier keeps the flag it was given, right or wrong, and nothing
+    in the file shows which.
 13. **`kute shadow` and `kute decode` with `jsonl-events` give back the
     event field only.** A file with other fields beside the event "does
     not decode to itself", and shadow then says the parent "cannot carry
@@ -766,7 +966,11 @@ it says what.
     ({ar['tokens_saved']} of {ar['places_in_the_changed_stream']} places), though the pair alone encodes to one token.
 15. **One process per message.** A small message costs a process start.
     `kute serve` and `kute mcp` can encode many without that; they were
-    not used here.
+    not used here, and neither of them writes a stream.
+16. **Files from this build are not read by KUTE 0.10**: token
+    containers (formats 3 and 4) and events containers that store ids
+    as numbers (format 2). `--old-format` on `kute encode` and on
+    `kute events pack` writes the old forms.
 
 Every option used was checked against the installed program's `--help`
 first. None differed from what the documents describe.
@@ -781,13 +985,15 @@ first. None differed from what the documents describe.
 
 ## Next steps
 
-1. **A stream mode for containers**: the header once, then frames of a
-   few bytes, each with a short vocabulary tag, a count and a checksum.
-   On the figures above this is the difference between losing and
-   competing on small messages.
-2. **Differences in the events container's time and id columns**, and
-   a column of learned names. The hand-written coding shows the room:
-   {n(top['mean_bytes']['whole'])} bytes against {n(kev['whole'])}. Measure each change by itself.
+1. **A stream that can be entered and repaired**: a frame, every so
+   often, that carries the memory so far, so that a reader can start
+   there and a lost frame costs the frames up to the next one and not
+   the stream. And a stream of tokens, for names alone.
+2. **Store once what is fixed within an entity**, and a shorter way to
+   say which entity an event belongs to. The hand-written coding is at
+   {n(top['mean_bytes']['whole'])} bytes and the container at {n(kev['whole'])}; the estimate in job 1
+   says the first of these {'would close the gap on this corpus' if kev['whole'] - saving <= top['mean_bytes']['whole'] else 'would close part of the gap on this corpus, not all of it'}. Then a
+   column of learned names. Measure each change by itself.
 3. **Records in `kute train`**: a group field, so that a token cannot
    join two workflows. Then score this job again.
 4. **A ranking in `kute discover`** that puts closed patterns first,
@@ -795,12 +1001,12 @@ first. None differed from what the documents describe.
 5. **A cut by time or by file in `kute predict`, and a command that
    compares two periods** and says whether order, names, rates or
    timing changed, with the control built in.
-6. **A checksum in the plain token container, a protected header, and
-   a default limit in `kute decode`.**
-7. **Fix `byte_exact`** for sources with empty lines.
-8. **A symbol made from several fields** in `kute events pack` and the
+6. **A keyed check or a signature for sequences, events containers and
+   streams**, for when the sender has to be known and not only the
+   bytes whole.
+7. **A symbol made from several fields** in `kute events pack` and the
    `jsonl-events` adapter.
-9. **Messier data.** Everything here is generated. The next corpus
+8. **Messier data.** Everything here is generated. The next corpus
    should have noise, missing events, clock skew and motifs longer than
    three events planted on purpose, still with the truth written down,
    before any real traffic is used.
@@ -814,6 +1020,11 @@ first. None differed from what the documents describe.
   not measured.
 * The damage sweep changes one bit in each byte tried, not every bit,
   and samples the events container; it is a sample, not a proof.
+* The stream was measured on one corpus, in one process for a whole
+  stream. Frames sent one process at a time, frames lost on the way,
+  and a stream of many days were not tried.
+* How much the checksums and the extra hash pass at pack time slow
+  large inputs was not measured.
 * Only the event symbol was tokenized. Whether the agent belongs in
   the symbol is an open question for the event format.
 """)
@@ -827,9 +1038,15 @@ def main(argv):
         json.dump([headline(load(path)) for path in argv[1:]], sys.stdout, indent=1, ensure_ascii=False)
         sys.stdout.write("\n")
         return
-    others = load(argv[argv.index("--others") + 1]) if "--others" in argv else None
-    note = argv[argv.index("--note") + 1] if "--note" in argv else ""
-    sys.stdout.write(render(load(argv[0]), others, note))
+    option = lambda name: argv[argv.index(name) + 1] if name in argv else None
+    others = load(option("--others")) if option("--others") else None
+    before = load(option("--before")) if option("--before") else None
+    sys.stdout.write(render(load(argv[0]), others, option("--note") or "", before, option("--files")))
+    if option("--figures"):
+        figures = [{"shown": shown, "from": sorted(values, key=str)} for shown, values in sorted(FIGURES.items())]
+        with open(option("--figures"), "w", encoding="utf-8", newline="\n") as out:
+            json.dump({"what": "Figures on the page as shown, and the values they were rounded from. Made by readme.py from the report; a figure listed here and not in the report was worked out by readme.py.", "figures": figures}, out, indent=1, ensure_ascii=False)
+            out.write("\n")
 
 
 if __name__ == "__main__":

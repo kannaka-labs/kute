@@ -17,6 +17,8 @@ activity is in it. The jobs:
                 codings, gzip, Brotli, Zstandard and xz, before and after
                 the same renaming step, for messages of 1, 10 and 100
                 events, the whole stream, and a ladder of stream sizes;
+                the events container, and the events stream in frames
+                of the same sizes;
   2. name:      which runs of events became tokens, scored against the
                 planted workflows;
   3. predict:   next event against simple tables, and whether the planted
@@ -73,6 +75,8 @@ ZDICT_BYTES = 16384
 BOMB_TOKENS = 50_000
 MESSAGES = {"small": {1: 20, 10: 20, 100: 6}, "full": {1: 100, 10: 100, 100: 50}}
 LADDER = (100, 300, 1000, 3000, 10000)
+OLD_CONTAINER = "KUTE events container (zstd columns, --old-format: what KUTE 0.10 wrote)"
+STREAM = "KUTE events stream, one frame a message (a frame needs every frame before it)"
 KEYS = {"session": "s", "workflow": "w", "t": "t", "agent": "a", "progress": "p", "attempt": "n", "queue": "q", "reason": "r"}
 
 
@@ -423,6 +427,28 @@ def zstd_bare(data):
     return zstandard.ZstdCompressor(compression_params=params).compress(data)
 
 
+def stream_frames(data):
+    """An event stream as its start and its frames, the closing frame included. A frame is two varints, a 2-byte tag, the body and a 4-byte checksum."""
+    start = 13 + int.from_bytes(data[9:13], "little")
+    frames, at = [], start
+    while at < len(data):
+        length, after = read_varint(data, at)
+        _, after = read_varint(data, after)
+        end = after + 2 + length + 4
+        frames.append(data[at:end])
+        at = end
+    return data[:start], frames
+
+
+def stream_resealed(start, frames):
+    """The frames in the order given with every checksum worked out again, as someone who rearranges a stream on purpose would. Each checksum is the start of the SHA-256 of everything before it."""
+    out, chain = [start], hashlib.sha256(start).digest()
+    for frame in frames:
+        chain = hashlib.sha256(chain + frame[:-4]).digest()
+        out.append(frame[:-4] + chain[:4])
+    return b"".join(out)
+
+
 # ---------------------------------------------------------------- job 1: pack
 
 def cut_messages(count, size, wanted):
@@ -440,10 +466,27 @@ def brotli_sizes(bench, blobs):
     return out
 
 
-def kute_body(data):
-    """Bytes of a .kute container after its header: the token ids alone."""
+def kute_check(data):
+    """Bytes of checksum at the end of a .kute container: 8 in formats 3 and 4, none in formats 1 and 2 (KUTE 0.10 and earlier)."""
     assert data[:4] == b"KUTE"
-    return len(data) - 9 - int.from_bytes(data[5:9], "little")
+    return 8 if data[4] in (3, 4) else 0
+
+
+def kute_ids_start(data):
+    """Where the token ids begin: after the magic, the header length and the header."""
+    return 9 + int.from_bytes(data[5:9], "little")
+
+
+def kute_body(data):
+    """Bytes of a .kute container between its header and its checksum: the token ids alone."""
+    return len(data) - kute_ids_start(data) - kute_check(data)
+
+
+def kute_resealed(data):
+    """The same container with its checksum worked out again, as someone who changes it on purpose would. Formats without one come back as they are."""
+    if not kute_check(data):
+        return data
+    return data[:-8] + hashlib.sha256(data[:-8]).digest()[:8]
 
 
 def job_pack(bench, fmt, corpus, size, vocabs, report):
@@ -564,6 +607,16 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
             out[f"seconds:KUTE events container ({codec} columns)"] = done.seconds
             if cls == "whole":
                 peaks[f"kute events pack, {codec}"] = done.peak
+        bench.run("events", "pack", base + ".jsonl", "--output", base + ".old.kev", "--symbol-field", "state", "--time-field", "t", "--group-field", "workflow", "--old-format")
+        out[OLD_CONTAINER] = bench.size(base + ".old.kev")
+        if cls == "whole":
+            # What each new way of writing a column saved, column by column, on the whole stream.
+            old_header, new_header = (bench.run("events", "inspect", f"{base}.{form}kev").json() for form in ("old.", "zstd."))
+            old_columns = {c["name"]: c for c in old_header["columns"]}
+            out["columns"] = {"format": {"old": old_header["format"], "new": new_header["format"]},
+                              "header_bytes": {"old": len(canon(old_header)), "new": len(canon(new_header))},
+                              "time_order": new_header.get("time_order"),
+                              "columns": [{"name": c["name"], "old_kind": old_columns[c["name"]]["kind"], "old_bytes": old_columns[c["name"]]["stored"], "kind": c["kind"], "text": c.get("text"), "bytes": c["stored"]} for c in new_header["columns"]]}
         bench.run("events", "unpack", f"{base}.zstd.kev", "--output", base + ".back", "--max-bytes", len(raw))
         out["exact"] = bench.read(base + ".back") == raw
         # The renamed form with the code written as text, because the container wants the event name as a string.
@@ -603,13 +656,14 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
         results = list(pool.map(lambda job: one(*job), [j for j in jobs if j[0] != "whole"]))
     # The whole stream is packed alone, after the pool, so that its time is not shared with other work.
     results += [one(*j) for j in jobs if j[0] == "whole"]
-    split_exact = None
+    split_exact = container_columns = None
     escaped = collections.Counter()
     for cls, out in results:
         checks["containers checked"] += 1
         checks["containers exact"] += out.pop("exact")
         escaped[cls] += out.pop("escaped")
         split_exact = out.pop("split_exact", split_exact)
+        container_columns = out.pop("columns", None) or container_columns
         for name, value in out.items():
             if name.startswith("seconds:"):
                 kute_seconds[name[8:], cls] += value
@@ -619,6 +673,37 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
                 records[name][cls].append(value)
     shutil.rmtree(bench.work / "m")
     seconds.update(kute_seconds)
+
+    # The stream: the whole test stream sent in frames of each message size, in time order. A frame is not a message
+    # that stands alone: it is read after every frame before it, so every frame is counted, the first ones included.
+    whole_raw = b"".join(line + b"\n" for line in test.lines)
+    bench.write("stream/test.jsonl", whole_raw)
+    stream_runs = {}
+    for cls in order:
+        k = len(test.lines) if cls == "whole" else int(cls)
+        made = bench.run("events", "stream", "pack", "stream/test.jsonl", "--output", f"stream/{cls}.kes", "--time-field", "t", "--frame-events", k)
+        bench.run("events", "stream", "unpack", f"stream/{cls}.kes", "--output", f"stream/{cls}.back", "--max-bytes", len(whole_raw))
+        seen = bench.run("events", "stream", "inspect", f"stream/{cls}.kes", "--frames", "--max-bytes", len(whole_raw)).json()
+        full = [f["bytes"] for f in seen["frames"] if f["events"] == k]
+        warm = full[len(full) // 2:]
+        run = {"frame_events": k, "frames": seen["report"]["frames"], "stream_bytes": seen["report"]["stream_bytes"], "start_bytes": seen["report"]["start_bytes"],
+               "closing_frame_bytes": seen["report"]["stream_bytes"] - seen["report"]["start_bytes"] - seen["frame_bytes"]["all_frames_of_events"],
+               "mean_frame_bytes": round(sum(full) / len(full), 2), "first_frame_bytes": full[0], "largest_frame_bytes": max(full), "smallest_frame_bytes": min(full),
+               "mean_frame_bytes_second_half": round(sum(warm) / len(warm), 2), "exact": bench.read(f"stream/{cls}.back") == whole_raw, "pack_seconds": round(made.seconds, 3)}
+        # What a frame of the mean size spends on its two numbers, its tag (2 bytes) and its checksum (4).
+        run["frame_overhead_bytes"] = 6 + len(varint(max(1, round(run["mean_frame_bytes"]) - 8))) + len(varint(2 * k + 1))
+        stream_runs[cls] = run
+        checks["streams checked"] += 1
+        checks["streams exact"] += run["exact"]
+        # One figure a message, as for the other rows: the mean frame, or the whole file when the stream is one frame.
+        records[STREAM][cls] = [run["stream_bytes"]] if cls == "whole" else [run["mean_frame_bytes"]] * len(classes[cls])
+        if cls == "whole":
+            seconds[STREAM, cls] = made.seconds
+    context[STREAM] = stream_runs["whole"]["start_bytes"]
+    # The same stream without compression of the frames, to see what the memory of recent values does by itself.
+    bench.run("events", "stream", "pack", "stream/test.jsonl", "--output", "stream/plain.kes", "--time-field", "t", "--frame-events", len(test.lines), "--codec", "none")
+    stream_whole_uncompressed = bench.size("stream/plain.kes")
+    shutil.rmtree(bench.work / "stream")
 
     for (family, v), made in vocabs.items():
         for kind in ("container", "ids alone", "container --compress"):
@@ -709,6 +794,18 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
         bench.run("encode", "--vocab", vocabs["workflow", v]["file"], "--input", "regrouped.ev.jsonl", "--output", "regrouped.c.kute", "--compress", "--unknown", "escape")
         by_workflow[f"KUTE tokens, vocabulary {v} trained in workflow order: container --compress"] = bench.size("regrouped.c.kute")
 
+    # An estimate made here, not by KUTE: what a field that never changes within a workflow takes when it is
+    # written for every event, as the container does, and when it is written once a workflow.
+    fixed_estimate = None
+    if zstandard:
+        squeezed = lambda blob: len(zstandard.ZstdCompressor(level=19).compress(blob))
+        fixed_estimate = {}
+        for field in sorted({k for r in test.records for k in r} - {"workflow", "t", "state"}):
+            once = {}
+            if all(once.setdefault(r["workflow"], r[field]) == r[field] for r in test.records if field in r):
+                fixed_estimate[field] = {"a_value_an_event_bytes": squeezed(b"\n".join(canon(r[field]) for r in test.records if field in r)),
+                                         "a_value_a_workflow_bytes": squeezed(b"\n".join(canon(v) for v in once.values())), "events_with_the_field": sum(field in r for r in test.records), "workflows_with_the_field": len(once)}
+
     unseen = [s for s in test.symbols if s not in seen_in_training]
     report["pack"] = {
         "input": "test.jsonl, cut in time order as the events arrive",
@@ -727,7 +824,8 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
             TRAINED: "symbols and agents numbered by frequency in train.jsonl (that numbering is the shared context), a flags byte, the rest as variable-length numbers, time as the difference from the event before in the message. Exact both ways, checked on every test event.",
             FIXED: "the same coding with the symbol numbered from the renaming step's fixed table and the agent by its own number: nothing learned, so no shared context. Exact both ways, checked on every test event.",
             "plain columns, format tables": "the same numbers, one column per field, each column compressed by itself when that is smaller, a length before each. A hand-written column store of about fifty lines, with no shared context. Exact both ways, checked on every test event.",
-            "KUTE events container": "kute events pack --symbol-field state --time-field t --group-field workflow; one setting tried",
+            "KUTE events container": "kute events pack --symbol-field state --time-field t --group-field workflow; one setting tried. The row with --old-format is the same command writing only what KUTE 0.10 wrote, to show what the new ways of storing ids changed",
+            "KUTE events stream": "kute events stream pack --time-field t --frame-events N on the whole test stream in time order, N the size of the message; the default codec (zstd on a frame's body when that is smaller); one setting tried. The figure is the mean over every full frame of the stream, the first ones included, not over the sampled messages the other rows use. The shared context is the start of the stream, sent once. A frame cannot be read without every frame before it; the other rows' messages each stand alone",
             "KUTE tokens": "kute encode --unknown escape, the symbol stream only; ids alone is the container without its header",
             "split": f"symbols as KUTE tokens (vocabulary {SPLIT_VOCAB}, time order) or as fixed codes, beside the other fields as canonical JSON with zstd -19",
         },
@@ -738,6 +836,9 @@ def job_pack(bench, fmt, corpus, size, vocabs, report):
         "names_not_seen_in_training": {"events_in_whole": len(unseen), "symbols": sorted(set(unseen)), "kute_escaped": dict(escaped),
                                        "note": "token sizes include these names carried as text; fixed codes cover every symbol the format allows and need no such fallback"},
         "events_container_round_trips": dict(checks),
+        "container_columns": container_columns,
+        "fields_fixed_within_a_workflow_estimate": fixed_estimate,
+        "stream": {"runs": stream_runs, "whole_stream_one_frame_uncompressed_bytes": stream_whole_uncompressed},
         "rewritings_exact": exact,
         "split_round_trip_exact_on_whole": split_exact,
         "peak_memory_bytes": peaks,
@@ -1183,6 +1284,15 @@ def job_stable(bench, fmt, corpus, truth, report):
     bench.run("encode", "--vocab", "stable/v1.kvf", "--input", "stable/old.ev.jsonl", "--output", "stable/good.c.kute", "--compress")
     bench.run("events", "pack", "stable/old.jsonl", "--output", "stable/good.kev", "--symbol-field", "state", "--time-field", "t", "--group-field", "workflow")
     good, good_c, kev = bench.read("stable/good.kute"), bench.read("stable/good.c.kute"), bench.read("stable/good.kev")
+    bench.run("events", "stream", "pack", "stable/old.jsonl", "--output", "stable/good.kes", "--time-field", "t", "--frame-events", 10)
+    bench.run("events", "stream", "pack", "stable/old.jsonl", "--output", "stable/other.kes", "--frame-events", 10)
+    kes = bench.read("stable/good.kes")
+    kes_start, kes_frames = stream_frames(kes)
+    if stream_resealed(kes_start, kes_frames) != kes:
+        raise SystemExit("this script's reading of the stream format differs from the program's")
+    foreign_frames = stream_frames(bench.read("stable/other.kes"))[1]
+    good_records = bench.read("stable/old.jsonl")
+    swapped = kes_frames[:5] + [kes_frames[6], kes_frames[5]] + kes_frames[7:]
     events_in_good = len(old_test)
     good_events = bench.read("stable/old.ev.jsonl")
     # Same id and version as 0.1.0, other content.
@@ -1191,8 +1301,10 @@ def job_stable(bench, fmt, corpus, truth, report):
                       "--vocab-size", STABLE_VOCAB, "--output", "stable/other.kvf", "--force").json()
     flip = lambda data, at, mask=0x55: data[:at] + bytes([data[at] ^ mask]) + data[at + 1:]
     # The last id changed to another id the vocabulary has: 1 or 2 in its last byte keeps it under 512.
-    other_id = good[:-1] + bytes([2 if good[-1] == 1 else 1])
-    body = len(good) - kute_body(good)
+    check = kute_check(good)
+    ids_end = len(good) - check
+    other_id = good[:ids_end - 1] + bytes([2 if good[ids_end - 1] == 1 else 1]) + good[ids_end:]
+    body = kute_ids_start(good)
 
     def header(data, **change):
         """The same container with fields of its JSON header rewritten. The header is plain text; nothing signs it."""
@@ -1205,27 +1317,44 @@ def job_stable(bench, fmt, corpus, truth, report):
     # A compressed container that claims many copies of the longest token: small to send, large to decode.
     longest = max(v1["tokens"], key=lambda t: len(t["symbols"]))
     head, _ = header(good_c, count=BOMB_TOKENS, id_bytes=2)
-    bomb = head + zlib.compress(longest["id"].to_bytes(2, "little") * BOMB_TOKENS, 9)
+    bomb = kute_resealed(head + zlib.compress(longest["id"].to_bytes(2, "little") * BOMB_TOKENS, 9) + bytes(kute_check(good_c)))
+    # Where a container has a checksum, a change made on purpose comes with the checksum worked out again: those rows say so.
+    again = [
+        ("tokens", "the digest rewritten to the reader's, and the checksum worked out again", kute_resealed(relabelled), "stable/other.kvf", limit),
+        ("tokens", "one id changed to another valid id, and the checksum worked out again", kute_resealed(other_id), "stable/v1.kvf", limit),
+    ] if check else []
     cases = [
         ("tokens", "not a container at all", b"these are not tokens\n" * 4, "stable/v1.kvf", limit),
         ("tokens", "wrong first bytes", b"KUTF" + good[4:], "stable/v1.kvf", limit),
         ("tokens", "cut short", good[:body + kute_body(good) // 2], "stable/v1.kvf", limit),
         ("tokens", "bytes added at the end", good + b"\x01\x02\x03", "stable/v1.kvf", limit),
-        ("tokens", "a token id the vocabulary does not have", good[:-1] + varint(999999), "stable/v1.kvf", limit),
+        ("tokens", "a token id the vocabulary does not have", kute_resealed(good[:ids_end - 1] + varint(999999) + good[ids_end:]), "stable/v1.kvf", limit),
         ("tokens", "larger than the reader was told to allow (--max-units)", good, "stable/v1.kvf", ["--max-units", events_in_good // 2]),
         ("tokens", "made with an earlier version of the vocabulary", good, "stable/v2.kvf", limit),
         ("tokens", "made with other content under the same name, version and size", good, "stable/other.kvf", limit),
         ("tokens", "the same, with the digest in the header rewritten to the reader's", relabelled, "stable/other.kvf", limit),
         ("tokens", "compressed container cut short", good_c[:len(good_c) - 20], "stable/v1.kvf", limit),
-        ("tokens", "compressed container with one byte changed", flip(good_c, len(good_c) - 12), "stable/v1.kvf", limit),
+        ("tokens", "compressed container with one byte changed", flip(good_c, len(good_c) - kute_check(good_c) - 12), "stable/v1.kvf", limit),
         ("tokens", "plain container with one id changed to another valid id", other_id, "stable/v1.kvf", limit),
         ("tokens", f"compressed container of {len(bomb):,} bytes that claims {BOMB_TOKENS:,} tokens, with --max-units", bomb, "stable/v1.kvf", limit),
         ("tokens", f"the same {len(bomb):,} bytes, no limit given (the default)", bomb, "stable/v1.kvf", []),
+        *again,
         ("events", "not a container at all", b"these are not events\n" * 4, None, []),
         ("events", "cut short", kev[:len(kev) - 40], None, []),
         ("events", "one byte changed in a column", flip(kev, len(kev) - 30), None, []),
         ("events", "bytes added at the end", kev + b"\x00\x01", None, []),
         ("events", "larger than the reader was told to allow (--max-bytes)", kev, None, ["--max-bytes", 1000]),
+        ("stream", "not a stream at all", b"these are not events\n" * 4, None, []),
+        ("stream", "cut inside a frame", kes[:len(kes) - len(kes_frames[-1]) - 9], None, []),
+        ("stream", "cut between two frames: the last five frames and the closing frame gone", b"".join([kes_start, *kes_frames[:-6]]), None, []),
+        ("stream", "the same cut, and the reader told to allow a stream without its closing frame (--allow-open)", b"".join([kes_start, *kes_frames[:-6]]), None, ["--allow-open"]),
+        ("stream", "one byte changed in a frame", flip(kes, len(kes) // 2), None, []),
+        ("stream", "bytes added at the end", kes + b"\x00\x01", None, []),
+        ("stream", "one frame taken out", b"".join([kes_start, *kes_frames[:5], *kes_frames[6:]]), None, []),
+        ("stream", "two frames in the wrong order", b"".join([kes_start, *swapped]), None, []),
+        ("stream", "two frames in the wrong order, and every checksum worked out again", stream_resealed(kes_start, swapped), None, []),
+        ("stream", "the frames of a stream that has another header", b"".join([kes_start, *foreign_frames]), None, []),
+        ("stream", "larger than the reader was told to allow (--max-bytes)", kes, None, ["--max-bytes", 1000]),
     ]
     refusals = []
     for number, (kind, what, data, vocab, extra) in enumerate(cases):
@@ -1234,13 +1363,20 @@ def job_stable(bench, fmt, corpus, truth, report):
         (bench.work / target).unlink(missing_ok=True)
         if kind == "tokens":
             done = bench.run("decode", "--vocab", vocab, "--input", name, "--output", target, *extra, check=False)
+        elif kind == "stream":
+            done = bench.run("events", "stream", "unpack", name, "--output", target, *extra, check=False)
         else:
             done = bench.run("events", "unpack", name, "--output", target, *extra, check=False)
         wrote = (bench.work / target).exists()
-        row = {"reader": "kute decode" if kind == "tokens" else "kute events unpack", "input": what, "refused": done.code != 0 and not wrote, "wrote_output": wrote, "says": done.said()}
+        row = {"reader": {"tokens": "kute decode", "stream": "kute events stream unpack"}.get(kind, "kute events unpack"), "input": what, "refused": done.code != 0 and not wrote, "wrote_output": wrote, "says": done.said()}
         if wrote:
             row["input_bytes"], row["output_bytes"] = len(data), bench.size(target)
-            if row["output_bytes"] < 10 * len(good_events):
+            if kind == "stream":
+                got = bench.read(target)
+                row["output_is_the_original_events"] = got == good_records
+                row["output_is_the_first_events_and_no_others"] = got != good_records and good_records.startswith(got)
+                row["asked_for"] = "--allow-open" in extra
+            elif row["output_bytes"] < 10 * len(good_events):
                 row["output_is_the_original_events"] = bench.read(target) == good_events
             (bench.work / target).unlink()
         refusals.append(row)
@@ -1255,6 +1391,7 @@ def job_stable(bench, fmt, corpus, truth, report):
     bench.run("encode", "--vocab", "stable/v1.kvf", "--input", "sweep/m.ev.jsonl", "--output", "sweep/plain.kute")
     bench.run("encode", "--vocab", "stable/v1.kvf", "--input", "sweep/m.ev.jsonl", "--output", "sweep/packed.kute", "--compress")
     bench.run("events", "pack", "sweep/m.jsonl", "--output", "sweep/m.kev", "--symbol-field", "state", "--time-field", "t", "--group-field", "workflow")
+    bench.run("events", "stream", "pack", "sweep/m.jsonl", "--output", "sweep/m.kes", "--time-field", "t", "--frame-events", 5)
 
     def spread(length, wanted):
         return sorted({round(i * (length - 1) / (wanted - 1)) for i in range(wanted)}) if length > wanted else list(range(length))
@@ -1270,7 +1407,9 @@ def job_stable(bench, fmt, corpus, truth, report):
             what, at, changed = job
             name = f"{folder}/{what[:3]}{at}"
             bench.write(name, changed)
-            if kind == "events":
+            if kind == "stream":
+                done = bench.run("events", "stream", "unpack", name, "--output", name + ".out", "--max-bytes", 10 * len(good_out), check=False)
+            elif kind == "events":
                 done = bench.run("events", "unpack", name, "--output", name + ".out", "--max-bytes", 10 * len(good_out), check=False)
             else:
                 done = bench.run("decode", "--vocab", "stable/v1.kvf", "--input", name, "--output", name + ".out", "--max-units", 10 * (span.stop - span.start), check=False)
@@ -1288,13 +1427,15 @@ def job_stable(bench, fmt, corpus, truth, report):
         counts = collections.Counter(results)
         return {"file_bytes": len(data), **{what: {verdict: n for (w, verdict), n in sorted(counts.items()) if w == what} for what in ("one bit changed", "cut short")}}
 
-    id_bytes = lambda data: range(len(data) - kute_body(data), len(data))
+    id_bytes = lambda data: range(kute_ids_start(data), len(data) - kute_check(data))
     out["damage_sweep"] = {
         "message": f"{span.stop - span.start} events; the lowest bit of a byte is changed, one byte at a time; cuts at 8 evenly spread lengths",
         "plain token container, every id byte": sweep("tokens", "sweep/plain.kute", message, id_bytes),
-        "plain token container, every fifth header byte": sweep("tokens", "sweep/plain.kute", message, lambda data: range(0, len(data) - kute_body(data), 5)),
+        "plain token container, every fifth header byte": sweep("tokens", "sweep/plain.kute", message, lambda data: range(0, kute_ids_start(data), 5)),
+        **({"plain token container, every checksum byte": sweep("tokens", "sweep/plain.kute", message, lambda data: range(len(data) - kute_check(data), len(data)))} if kute_check(bench.read("sweep/plain.kute")) else {}),
         "compressed token container, every body byte": sweep("tokens", "sweep/packed.kute", message, id_bytes),
         "events container, 64 bytes evenly spread": sweep("events", "sweep/m.kev", raw_message, lambda data: spread(len(data), 64)),
+        "events stream in frames of 5 events, every byte": sweep("stream", "sweep/m.kes", raw_message, lambda data: range(len(data))),
     }
     shutil.rmtree(bench.work / "sweep")
 
@@ -1329,7 +1470,11 @@ def job_exact(bench, corpus, report):
         done = bench.run("events", "pack", f"exact/{name}.jsonl", "--output", f"exact/{name}.kev", "--symbol-field", "state", "--time-field", "t", "--group-field", "workflow")
         back = bench.run("events", "unpack", f"exact/{name}.kev", "--output", f"exact/{name}.back", "--max-bytes", len(stream.data))
         header = bench.run("events", "inspect", f"exact/{name}.kev").json()
-        out[name] = {"events": len(stream.lines), "bytes": len(stream.data), "sha256": sha(stream.data), "container_bytes": bench.size(f"exact/{name}.kev"),
+        sent = bench.run("events", "stream", "pack", f"exact/{name}.jsonl", "--output", f"exact/{name}.kes", "--time-field", "t")
+        read = bench.run("events", "stream", "unpack", f"exact/{name}.kes", "--output", f"exact/{name}.kes.back", "--max-bytes", len(stream.data))
+        stream_row = {"stream_bytes_one_event_a_frame": bench.size(f"exact/{name}.kes"), "stream_byte_for_byte": bench.read(f"exact/{name}.kes.back") == stream.data,
+                      "stream_pack_seconds": round(sent.seconds, 2), "stream_unpack_seconds": round(read.seconds, 2), "stream_pack_peak_memory_bytes": sent.peak, "container_format": header["format"]}
+        out[name] = {**stream_row, "events": len(stream.lines), "bytes": len(stream.data), "sha256": sha(stream.data), "container_bytes": bench.size(f"exact/{name}.kev"),
                      "byte_for_byte": bench.read(f"exact/{name}.back") == stream.data, "header_says_byte_exact": header["byte_exact"], "header_sha256_matches": header["sha256"] == "sha256:" + sha(stream.data),
                      "pack_seconds": round(done.seconds, 2), "unpack_seconds": round(back.seconds, 2), "pack_peak_memory_bytes": done.peak,
                      "gzip_9_bytes": len(gzip.compress(stream.data, 9, mtime=0)), "zstd_19_bytes": len(zstandard.ZstdCompressor(level=19).compress(stream.data)) if zstandard else None}
@@ -1397,6 +1542,7 @@ def main():
     parser.add_argument("--seed", type=int, help="the generator's seed; default the one its lock file names")
     parser.add_argument("--report", help="where to write the JSON report; default WORK/report-SIZE.json")
     parser.add_argument("--readme", help="also write the README made from this report")
+    parser.add_argument("--build", default="", help="what the program was built from when it is not a release, in a few words; the report and the page carry it beside the version")
     args = parser.parse_args()
     started = time.perf_counter()
     work = pathlib.Path(args.work).resolve()
@@ -1430,7 +1576,7 @@ def main():
         raise SystemExit("this script's symbol rule differs from events/symbols.mjs")
     report = {
         "what": "KUTE on made-up interface events: pack, name, predict, keep stable. Every baseline is reported.",
-        "kute": version, "size": args.size, "seed": truth["seed"], "python": sys.version.split()[0], "node": node("--version").strip(),
+        "kute": version, "build": args.build, "size": args.size, "seed": truth["seed"], "python": sys.version.split()[0], "node": node("--version").strip(),
         "not_installed": MISSING,
         "corpus": {name: {"events": len(s.lines), "bytes": len(s.data), "sha256": sha(s.data), "matches_lock": locked[f"{name}.jsonl"]["sha256"] == sha(s.data) if locked else None} for name, s in corpus.items()},
         "symbols": {"in_train": len(set(corpus["train"].symbols)), "the_format_allows": len(fmt.table)},

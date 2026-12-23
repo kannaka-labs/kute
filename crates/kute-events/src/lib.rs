@@ -16,13 +16,21 @@
 //! - which entity each event belongs to, in source order;
 //! - the times, as differences (from the previous event in the source, or
 //!   from the previous event of the same entity, whichever is smaller);
-//! - every other field in a column of its own.
+//! - every other field in a column of its own. A column of whole numbers,
+//!   or of names that are one fixed text followed by a number (`w0033039`),
+//!   is stored as numbers or as their differences when that is smaller.
 //!
 //! Each column is then compressed with zlib. Nothing here is learned from
 //! other data and no vocabulary is needed to read a container.
 //!
 //! An entity is identified by the JSON value of the group field, so the
 //! number 1 and the string "1" are two entities.
+//!
+//! A container costs more than a kilobyte before its first event. For
+//! small messages there is [`stream`]: the header once, then frames.
+
+pub mod stream;
+pub use stream::{stream_append, stream_pack, stream_unpack, StreamHeader, StreamReader, StreamReport, StreamWriter, STREAM_MAGIC};
 
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use kute_types::{sha256_tagged, KuteError, Result};
@@ -65,6 +73,98 @@ pub enum Kind {
     /// Signed whole numbers as zigzag varints of the difference from the
     /// previous value.
     Delta,
+    /// Signed whole numbers as zigzag varints, each value by itself.
+    /// Format 2.
+    Whole,
+}
+
+/// A column of names that are all one text followed by a number, such as
+/// `"w0033039"`: the text and the width are kept here once and the
+/// numbers go in the column. Format 2.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Affix {
+    /// What every value starts with. It holds no quote, backslash or
+    /// control character, so it is written back as it is.
+    pub prefix: String,
+    /// Digits every number is written with, padded with zeros; 0 when the
+    /// numbers are written without padding. At most 18.
+    pub width: u32,
+}
+
+/// Most digits a number in an [`Affix`] column may have: 18 nines fit a
+/// signed 64-bit number.
+const MAX_AFFIX_DIGITS: usize = 18;
+
+impl Affix {
+    /// The numbers of a column of canonical JSON strings, when every one
+    /// is the same text followed by digits that can be written back
+    /// exactly: all of one width, or none with a leading zero.
+    fn of(texts: &[Vec<u8>]) -> Option<(Self, Vec<i64>)> {
+        let mut prefix: Option<&[u8]> = None;
+        let (mut first_width, mut same_width, mut no_padding) = (0usize, true, true);
+        let mut numbers = Vec::with_capacity(texts.len());
+        for text in texts {
+            let inner = text.strip_prefix(b"\"")?.strip_suffix(b"\"")?;
+            if inner.contains(&b'\\') {
+                return None;
+            }
+            let digits = inner.iter().rev().take_while(|b| b.is_ascii_digit()).count();
+            if digits == 0 || digits > MAX_AFFIX_DIGITS {
+                return None;
+            }
+            let (head, tail) = inner.split_at(inner.len() - digits);
+            match prefix {
+                None => (prefix, first_width) = (Some(head), digits),
+                Some(p) if p == head => {}
+                Some(_) => return None,
+            }
+            same_width &= digits == first_width;
+            no_padding &= digits == 1 || tail[0] != b'0';
+            numbers.push(std::str::from_utf8(tail).ok()?.parse::<i64>().ok()?);
+        }
+        let width = if same_width {
+            first_width
+        } else if no_padding {
+            0
+        } else {
+            return None;
+        };
+        let affix = Self { prefix: String::from_utf8(prefix?.to_vec()).ok()?, width: width as u32 };
+        // The rule the reader applies, and not a second one written here:
+        // canonical JSON leaves DEL and the C1 control characters as they
+        // are, so a prefix can hold one without holding a backslash. Such
+        // a column stays text.
+        affix.check("").ok()?;
+        Some((affix, numbers))
+    }
+
+    fn check(&self, column: &str) -> Result<()> {
+        if self.width as usize > MAX_AFFIX_DIGITS || self.prefix.chars().any(|c| c == '"' || c == '\\' || c.is_control()) {
+            return Err(damaged(format!("column {column} has a prefix or a width that cannot be written back")));
+        }
+        Ok(())
+    }
+}
+
+/// Write one number of a column as its JSON text: the number itself, or
+/// the column's prefix and the number padded to its width, in quotes.
+fn put_number(out: &mut Vec<u8>, n: i64, affix: Option<&Affix>, column: &str) -> Result<()> {
+    match affix {
+        None => out.extend_from_slice(n.to_string().as_bytes()),
+        Some(affix) => {
+            if n < 0 {
+                return Err(damaged(format!("column {column} holds a negative number where a name ends in digits")));
+            }
+            write!(out, "\"{}{:0width$}\"", affix.prefix, n, width = affix.width as usize)?;
+        }
+    }
+    Ok(())
+}
+
+/// A canonical JSON text that is a whole number written as an integer.
+fn plain_integer(text: &[u8]) -> Option<i64> {
+    let n: i64 = std::str::from_utf8(text).ok()?.parse().ok()?;
+    (n.to_string().as_bytes() == text).then_some(n)
 }
 
 /// How a column is compressed. Named in every column so that a later
@@ -119,6 +219,10 @@ pub struct Column {
     /// `@time`, or `f:` followed by a field name.
     pub name: String,
     pub kind: Kind,
+    /// Present when the numbers of the column stand for names: what to
+    /// write around each number. Only with `delta` and `whole`. Format 2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<Affix>,
     /// How the column's bytes are compressed.
     pub codec: Codec,
     /// Bytes before compression.
@@ -141,6 +245,9 @@ pub enum TimeOrder {
 /// what reading it will cost.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
+    /// 1, or 2 when a column uses something KUTE 0.10 cannot read: the
+    /// `whole` kind, numbers that stand for names (`text`), or `@entity`
+    /// or `@entities` stored as numbers and differences.
     pub format: u32,
     pub layout: Layout,
     pub events: u64,
@@ -148,7 +255,11 @@ pub struct Header {
     pub canonical_bytes: u64,
     /// SHA-256 of those bytes.
     pub sha256: String,
-    /// Whether the source was those bytes exactly.
+    /// Whether the source was those bytes exactly: every byte, empty
+    /// lines and the last line break included. [`pack`] sets it by
+    /// comparing the two digests. A container written by KUTE 0.10 or
+    /// earlier could say `true` for a source with an empty line between
+    /// two records, which `unpack` does not give back.
     pub byte_exact: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_order: Option<TimeOrder>,
@@ -346,6 +457,49 @@ fn delta_column(values: impl Iterator<Item = i64>) -> Vec<u8> {
     out
 }
 
+fn whole_column(values: &[i64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(values.len());
+    for &v in values {
+        put_varint(&mut out, zigzag(v));
+    }
+    out
+}
+
+/// The smaller of two ways to write a column of numbers, as differences
+/// or each by itself, with about how small it will be.
+fn smaller_numbers(values: &[i64], codec: Codec) -> Result<(Kind, Vec<u8>, usize)> {
+    let delta = delta_column(values.iter().copied());
+    let whole = whole_column(values);
+    let (d, w) = (rough(&delta, codec)?, rough(&whole, codec)?);
+    // The quick estimate can rank two close candidates the wrong way
+    // round. Within an eighth of each other, compress both as they would
+    // be stored and keep the smaller.
+    let whole_wins = if d.abs_diff(w) * 8 <= d.max(w) { compress(&whole, codec)?.len() < compress(&delta, codec)?.len() } else { w < d };
+    Ok(if whole_wins { (Kind::Whole, whole, w) } else { (Kind::Delta, delta, d) })
+}
+
+/// About what naming a prefix and a width adds to the header: a column
+/// of names becomes numbers only when it saves more than that, so that a
+/// container of a few events does not grow.
+fn header_cost(affix: &Option<Affix>) -> usize {
+    affix.as_ref().map_or(0, |a| a.prefix.len() + 32)
+}
+
+/// What [`pack_options`] may be told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PackOptions {
+    pub codec: Codec,
+    /// Write only what KUTE 0.10 reads (format 1): no numbers standing
+    /// for names, no `whole` columns, entities as text. Larger.
+    pub old_format: bool,
+}
+
+impl Default for PackOptions {
+    fn default() -> Self {
+        Self { codec: Codec::preferred(), old_format: false }
+    }
+}
+
 /// What [`pack`] did, for a report.
 #[derive(Clone, Debug, Serialize)]
 pub struct Packed {
@@ -359,7 +513,8 @@ pub struct Packed {
     pub shapes: u64,
 }
 
-/// Pack JSON Lines into a container. Blank lines are skipped; anything
+/// Pack JSON Lines into a container. Blank lines are skipped, and a
+/// source that had any is not byte exact; anything
 /// else that is not a JSON object with the fields the layout requires is
 /// an error naming the line. Nothing is dropped or rounded.
 pub fn pack(source: &[u8], layout: &Layout) -> Result<(Vec<u8>, Packed)> {
@@ -370,6 +525,14 @@ pub fn pack(source: &[u8], layout: &Layout) -> Result<(Vec<u8>, Packed)> {
 /// nothing but a zlib reader; `zstd` writes a smaller one and needs a
 /// build with the `zstd` feature, here and in the reader.
 pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8>, Packed)> {
+    pack_options(source, layout, PackOptions { codec, old_format: false })
+}
+
+/// [`pack`] with every choice given. Each column is written in the way
+/// that is smallest for it, and the header records which; with
+/// `old_format` only the ways KUTE 0.10 knows are tried.
+pub fn pack_options(source: &[u8], layout: &Layout, options: PackOptions) -> Result<(Vec<u8>, Packed)> {
+    let PackOptions { codec, old_format } = options;
     if layout.symbol_field.is_empty() {
         return Err(KuteError::InvalidConfig("the symbol field must be named".into()));
     }
@@ -387,15 +550,11 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
     let mut field_index: HashMap<String, usize> = HashMap::new();
     let mut hasher_input_len: u64 = 0;
     let mut canonical_all = sha2::Sha256::default();
-    let mut byte_exact = true;
 
     for (n, line) in source.split(|&b| b == b'\n').enumerate() {
         let n = n + 1;
         let at = |why: String| invalid(format!("line {n}: {why}"));
         if line.iter().all(|b| b.is_ascii_whitespace()) {
-            if !line.is_empty() {
-                byte_exact = false;
-            }
             continue;
         }
         if line.len() > MAX_LINE_BYTES {
@@ -403,9 +562,6 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
         }
         let (value, canonical) = kute_adapters::canonical_json(line, &format!("line {n}"))?;
         let object = value.as_object().ok_or_else(|| at("not a JSON object".into()))?;
-        if canonical != line {
-            byte_exact = false;
-        }
         sha2::Digest::update(&mut canonical_all, &canonical);
         sha2::Digest::update(&mut canonical_all, b"\n");
         hasher_input_len += canonical.len() as u64 + 1;
@@ -461,11 +617,13 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
             field.texts.push(text);
         }
     }
-    if source.last().is_some_and(|&b| b != b'\n') {
-        byte_exact = false;
-    }
     let events = symbol_of.len() as u64;
     let sha256 = format!("sha256:{}", hex(&sha2::Digest::finalize(canonical_all)));
+    // By its meaning and not by watching for each way a source can differ:
+    // the source is what `unpack` returns exactly when the two have the
+    // same length and digest. A skipped empty line, a missing last line
+    // break, spacing and key order all show here.
+    let byte_exact = source.len() as u64 == hasher_input_len && sha256_tagged(source) == sha256;
 
     // Symbols grouped by entity, entities in order of first appearance,
     // each entity's events in source order.
@@ -478,11 +636,16 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
     };
 
     let mut columns: Vec<(Column, Vec<u8>)> = Vec::new();
-    let mut add = |name: String, kind: Kind, raw: Vec<u8>| -> Result<()> {
+    let mut format = 1;
+    let mut add_text = |name: String, kind: Kind, text: Option<Affix>, raw: Vec<u8>| -> Result<()> {
+        if kind == Kind::Whole || text.is_some() || (kind == Kind::Delta && (name == "@entity" || name == "@entities")) {
+            format = 2;
+        }
         let stored = compress(&raw, codec)?;
-        columns.push((Column { name, kind, codec, raw: raw.len() as u64, stored: stored.len() as u64 }, stored));
+        columns.push((Column { name, kind, text, codec, raw: raw.len() as u64, stored: stored.len() as u64 }, stored));
         Ok(())
     };
+    let mut add = |name: String, kind: Kind, raw: Vec<u8>| add_text(name, kind, None, raw);
     let varints = |values: &[u64]| {
         let mut out = Vec::with_capacity(values.len());
         for &v in values {
@@ -494,9 +657,37 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
     add("@shapes".into(), Kind::Json, shapes.lines())?;
     add("@shape".into(), Kind::Varint, varints(&shape_of))?;
     if layout.group_field.is_some() {
-        add("@entities".into(), Kind::Json, entities.lines())?;
-        add("@entity".into(), Kind::Varint, varints(&entity_of))?;
+        // The entities are often ids handed out in order (`w0033039`,
+        // `w0033040`): as numbers their differences are small. And an
+        // event's entity is often the one after the previous event's.
+        let text = entities.lines();
+        let numbers = if old_format {
+            None
+        } else if let Some(plain) = entities.texts.iter().map(|t| plain_integer(t)).collect::<Option<Vec<i64>>>().filter(|v| !v.is_empty()) {
+            Some((None, plain))
+        } else {
+            Affix::of(&entities.texts).map(|(affix, numbers)| (Some(affix), numbers))
+        };
+        match numbers {
+            Some((affix, numbers)) => {
+                let (kind, raw, size) = smaller_numbers(&numbers, codec)?;
+                if size + header_cost(&affix) < rough(&text, codec)? {
+                    add_text("@entities".into(), kind, affix, raw)?;
+                } else {
+                    add_text("@entities".into(), Kind::Json, None, text)?;
+                }
+            }
+            None => add_text("@entities".into(), Kind::Json, None, text)?,
+        }
+        let plain = varints(&entity_of);
+        let delta = delta_column(entity_of.iter().map(|&e| e as i64));
+        if !old_format && rough(&delta, codec)? < rough(&plain, codec)? {
+            add_text("@entity".into(), Kind::Delta, None, delta)?;
+        } else {
+            add_text("@entity".into(), Kind::Varint, None, plain)?;
+        }
     }
+    let mut add = |name: String, kind: Kind, raw: Vec<u8>| add_text(name, kind, None, raw);
     add("@symbols".into(), Kind::Varint, varints(&grouped_symbols))?;
     let mut time_order = None;
     if layout.time_field.is_some() {
@@ -519,21 +710,34 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
     }
     for (name, field) in fields {
         let text = field.texts.join(&b'\n');
-        match field.whole {
-            Some(whole) => {
-                let delta = delta_column(whole.into_iter());
-                if rough(&delta, codec)? < rough(&text, codec)? {
-                    add(format!("f:{name}"), Kind::Delta, delta)?;
+        let name = format!("f:{name}");
+        // Whole numbers, or names that are one text followed by a number.
+        let numbers = match field.whole {
+            Some(whole) => Some((None, whole)),
+            None if old_format => None,
+            None => Affix::of(&field.texts).map(|(affix, numbers)| (Some(affix), numbers)),
+        };
+        match numbers {
+            Some((affix, numbers)) => {
+                let (kind, raw, size) = if old_format {
+                    let delta = delta_column(numbers.iter().copied());
+                    let size = rough(&delta, codec)?;
+                    (Kind::Delta, delta, size)
                 } else {
-                    add(format!("f:{name}"), Kind::Json, text)?;
+                    smaller_numbers(&numbers, codec)?
+                };
+                if size + header_cost(&affix) < rough(&text, codec)? {
+                    add_text(name, kind, affix, raw)?;
+                } else {
+                    add_text(name, Kind::Json, None, text)?;
                 }
             }
-            None => add(format!("f:{name}"), Kind::Json, text)?,
+            None => add_text(name, Kind::Json, None, text)?,
         }
     }
 
     let header = Header {
-        format: 1,
+        format,
         layout: layout.clone(),
         events,
         canonical_bytes: hasher_input_len,
@@ -549,6 +753,12 @@ pub fn pack_with(source: &[u8], layout: &Layout, codec: Codec) -> Result<(Vec<u8
     out.extend_from_slice(&header_bytes);
     for (_, bytes) in &columns {
         out.extend_from_slice(bytes);
+    }
+    // What is returned is a container this build reads. If a header were
+    // ever written that the reader refuses, that is a fault here, and it is
+    // better said now than found when the container is unpacked.
+    if let Err(e) = crate::header(&out) {
+        return Err(KuteError::InvalidInput(format!("pack made a container that cannot be read back ({e}); this is a fault in KUTE, please report it")));
     }
     let report = Packed {
         header,
@@ -616,13 +826,44 @@ pub fn header(container: &[u8]) -> Result<(Header, usize)> {
         return Err(damaged("the header is longer than the container or than 4 MiB"));
     }
     let header: Header = serde_json::from_slice(&container[start..start + length]).map_err(|e| damaged(format!("header: {e}")))?;
-    if header.format != 1 {
+    if header.format != 1 && header.format != 2 {
         return Err(KuteError::Unsupported(format!("event container format {}", header.format)));
     }
     if header.columns.len() > MAX_COLUMNS {
         return Err(damaged("too many columns"));
     }
+    for column in &header.columns {
+        let numbers = matches!(column.kind, Kind::Delta | Kind::Whole);
+        let entity = column.name == "@entity" || column.name == "@entities";
+        if header.format == 1 && (column.kind == Kind::Whole || column.text.is_some() || (entity && numbers)) {
+            return Err(damaged(format!("column {} is written in a way format 1 does not have", column.name)));
+        }
+        if let Some(affix) = &column.text {
+            if !numbers {
+                return Err(damaged(format!("column {} has a prefix but holds no numbers", column.name)));
+            }
+            affix.check(&column.name)?;
+        }
+    }
     Ok((header, start + length))
+}
+
+/// The table of entities as a container holds it: texts borrowed from
+/// their column, or numbers with what to write around each.
+enum Entities<'a> {
+    None,
+    Texts(Vec<&'a [u8]>),
+    Numbers(Vec<i64>, Option<&'a Affix>),
+}
+
+impl Entities<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::None => 0,
+            Self::Texts(texts) => texts.len(),
+            Self::Numbers(numbers, _) => numbers.len(),
+        }
+    }
 }
 
 /// Unpack a container into canonical JSON Lines, refusing before any
@@ -686,10 +927,18 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
         Ok(bytes.split(|&b| b == b'\n').collect())
     };
     let numbers = |name: &'static str, limit: usize| -> Result<Vec<usize>> {
-        let mut reader = Varints { bytes: take(name, Kind::Varint)?, at: 0, column: name };
+        // `@entity` may be differences (format 2); the others are plain.
+        let delta = name == "@entity" && matches!(raw.get(name), Some((Kind::Delta, _)));
+        let mut reader = Varints { bytes: take(name, if delta { Kind::Delta } else { Kind::Varint })?, at: 0, column: name };
         let mut out = Vec::with_capacity(events.min(1 << 20));
+        let mut last: i64 = 0;
         for _ in 0..events {
-            let v = reader.next()?;
+            let v = if delta {
+                last = last.wrapping_add(unzigzag(reader.next()?));
+                u64::try_from(last).map_err(|_| damaged(format!("column {name} points outside its table")))?
+            } else {
+                reader.next()?
+            };
             out.push(usize::try_from(v).ok().filter(|&v| v < limit).ok_or_else(|| damaged(format!("column {name} points outside its table")))?);
         }
         reader.done()?;
@@ -734,11 +983,38 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
     let shape_of = numbers("@shape", shapes.len())?;
     let layout = &header.layout;
     let (entities, entity_of) = if layout.group_field.is_some() {
-        let entities = table("@entities")?;
+        let column = header.columns.iter().find(|c| c.name == "@entities").ok_or_else(|| damaged("no column @entities"))?;
+        let entities = match column.kind {
+            Kind::Json => Entities::Texts(table("@entities")?),
+            Kind::Varint => return Err(damaged("column @entities is of the wrong kind")),
+            // Numbers, or names that end in numbers (format 2). No more
+            // of them than there are events, as for a table of texts. They
+            // are kept as numbers, eight bytes each, and written out where
+            // a record uses one, under the check on the length of the
+            // result: a table of texts built here would cost the header's
+            // prefix once for every entry, before anything was counted.
+            kind => {
+                let mut reader = Varints { bytes: take("@entities", kind)?, at: 0, column: "@entities" };
+                let mut numbers = Vec::new();
+                let mut last: i64 = 0;
+                while reader.at < reader.bytes.len() {
+                    if numbers.len() >= events {
+                        return Err(damaged("column @entities has more entries than there are events"));
+                    }
+                    let step = unzigzag(reader.next()?);
+                    last = if kind == Kind::Delta { last.wrapping_add(step) } else { step };
+                    if column.text.is_some() && last < 0 {
+                        return Err(damaged("column @entities holds a negative number where a name ends in digits"));
+                    }
+                    numbers.push(last);
+                }
+                Entities::Numbers(numbers, column.text.as_ref())
+            }
+        };
         let entity_of = numbers("@entity", entities.len())?;
         (entities, entity_of)
     } else {
-        (Vec::new(), Vec::new())
+        (Entities::None, Vec::new())
     };
     let grouped_symbols = numbers("@symbols", names.len())?;
     // Where each entity's symbols start in the grouped column.
@@ -766,7 +1042,8 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
 
     enum Reader<'a> {
         Json(std::slice::Split<'a, u8, fn(&u8) -> bool>),
-        Delta(Varints<'a>, i64),
+        Delta(Varints<'a>, i64, Option<&'a Affix>),
+        Whole(Varints<'a>, Option<&'a Affix>),
     }
     fn is_newline(b: &u8) -> bool {
         *b == b'\n'
@@ -777,7 +1054,8 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
             let bytes = raw[column.name.as_str()].1.as_slice();
             let reader = match column.kind {
                 Kind::Json => Reader::Json(bytes.split(is_newline as fn(&u8) -> bool)),
-                Kind::Delta => Reader::Delta(Varints { bytes, at: 0, column: &column.name }, 0),
+                Kind::Delta => Reader::Delta(Varints { bytes, at: 0, column: &column.name }, 0, column.text.as_ref()),
+                Kind::Whole => Reader::Whole(Varints { bytes, at: 0, column: &column.name }, column.text.as_ref()),
                 Kind::Varint => return Err(damaged(format!("column {} is of the wrong kind", column.name))),
             };
             readers.insert(field, reader);
@@ -808,7 +1086,11 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
                 };
                 out.extend_from_slice(names[grouped_symbols[position]]);
             } else if layout.group_field.as_deref() == Some(key.as_str()) {
-                out.extend_from_slice(entities[entity]);
+                match &entities {
+                    Entities::Texts(texts) => out.extend_from_slice(texts[entity]),
+                    Entities::Numbers(numbers, affix) => put_number(&mut out, numbers[entity], *affix, "@entities")?,
+                    Entities::None => unreachable!("a group field has a table of entities"),
+                }
             } else if layout.time_field.as_deref() == Some(key.as_str()) {
                 let reader = time.as_mut().expect("a time field has a time column");
                 let slot = if time_order == TimeOrder::Entity { entity } else { 0 };
@@ -818,10 +1100,11 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
             } else {
                 match readers.get_mut(key.as_str()) {
                     Some(Reader::Json(values)) => out.extend_from_slice(values.next().ok_or_else(|| damaged(format!("column f:{key} ends early")))?),
-                    Some(Reader::Delta(values, last)) => {
+                    Some(Reader::Delta(values, last, affix)) => {
                         *last = last.wrapping_add(unzigzag(values.next()?));
-                        out.extend_from_slice(last.to_string().as_bytes());
+                        put_number(&mut out, *last, *affix, key)?;
                     }
+                    Some(Reader::Whole(values, affix)) => put_number(&mut out, unzigzag(values.next()?), *affix, key)?,
                     None => return Err(damaged(format!("no column for the field {key:?}"))),
                 }
             }
@@ -841,7 +1124,7 @@ pub fn unpack(container: &[u8], max_bytes: u64) -> Result<Vec<u8>> {
     for (field, reader) in &mut readers {
         let spent = match reader {
             Reader::Json(values) => values.next().is_none(),
-            Reader::Delta(values, _) => values.done().is_ok(),
+            Reader::Delta(values, _, _) | Reader::Whole(values, _) => values.done().is_ok(),
         };
         if !spent {
             return Err(damaged(format!("column f:{field} holds more values than the records use")));
@@ -858,7 +1141,7 @@ mod tests {
     use super::*;
 
     fn column(raw: u64, stored: usize) -> Column {
-        Column { name: "f:x".into(), kind: Kind::Json, codec: Codec::Zstd, raw, stored: stored as u64 }
+        Column { name: "f:x".into(), kind: Kind::Json, text: None, codec: Codec::Zstd, raw, stored: stored as u64 }
     }
 
     #[cfg(not(feature = "zstd"))]

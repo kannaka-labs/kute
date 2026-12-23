@@ -141,9 +141,44 @@ struct ContainerHeader {
     id_bytes: Option<u8>,
 }
 
+/// Format 1: varint ids, nothing after them. Written by KUTE up to 0.10.
 const MAGIC: &[u8; 5] = b"KUTE\x01";
 /// Format 2: the ids are fixed-width little-endian integers in a zlib stream.
+/// Written by KUTE up to 0.10, and still by the peer protocol.
 const MAGIC_COMPRESSED: &[u8; 5] = b"KUTE\x02";
+/// Format 3: format 1 followed by a checksum of everything before it.
+const MAGIC_CHECKED: &[u8; 5] = b"KUTE\x03";
+/// Format 4: format 2 followed by a checksum of everything before it.
+const MAGIC_CHECKED_COMPRESSED: &[u8; 5] = b"KUTE\x04";
+/// Bytes of checksum at the end of a format 3 or 4 container: the first
+/// eight bytes of the SHA-256 of the magic, the header length, the header
+/// and the ids. A change to any of them, the header's vocabulary id,
+/// version and digest included, is refused unless the checksum is worked
+/// out again. It is a checksum and not a signature: it is made without a
+/// key, so anyone who rewrites a container on purpose can write a new one.
+pub const CHECKSUM_BYTES: usize = 8;
+
+/// Which of the four container formats some bytes claim to be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct ContainerFormat {
+    /// 1 to 4.
+    pub number: u8,
+    /// The ids are in a zlib stream (formats 2 and 4).
+    pub compressed: bool,
+    /// The container ends in a checksum that covers its header and its ids
+    /// (formats 3 and 4). A format 1 container has no check of its content
+    /// at all; a format 2 container has zlib's check of its ids and none
+    /// of its header.
+    pub checked: bool,
+}
+
+fn checksum(covered: &[u8]) -> [u8; CHECKSUM_BYTES] {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(covered);
+    let mut out = [0u8; CHECKSUM_BYTES];
+    out.copy_from_slice(&digest[..CHECKSUM_BYTES]);
+    out
+}
 /// Headers without escaped symbols stay far below this; the room is for the
 /// escape table.
 const MAX_HEADER: usize = 4 * 1024 * 1024;
@@ -154,10 +189,27 @@ const MAX_INFLATE_RATIO: u64 = 1040;
 const MAX_PREALLOCATE: u64 = 1 << 20;
 
 impl TokenSequence {
-    /// Serialize to the `.kute` container: magic, little-endian header length,
-    /// JSON header, then LEB128 varint token ids.
+    /// Serialize to the `.kute` container (format 3): magic, little-endian
+    /// header length, JSON header, LEB128 varint token ids, then a checksum
+    /// of all of it ([`CHECKSUM_BYTES`]). KUTE 0.10 and earlier cannot read
+    /// this; [`TokenSequence::to_bytes_unchecked`] writes what they read.
     pub fn to_bytes(&self) -> Result<Vec<u8>> {
-        let mut out = self.start_container(MAGIC, None, self.ids.len() * 2)?;
+        let mut out = self.plain(MAGIC_CHECKED)?;
+        let sum = checksum(&out);
+        out.extend_from_slice(&sum);
+        Ok(out)
+    }
+
+    /// Format 1, as KUTE 0.10 and earlier wrote it: the same as
+    /// [`TokenSequence::to_bytes`] without the checksum. Nothing in such a
+    /// container shows that an id, or the header that names the
+    /// vocabulary, was changed after it was written.
+    pub fn to_bytes_unchecked(&self) -> Result<Vec<u8>> {
+        self.plain(MAGIC)
+    }
+
+    fn plain(&self, magic: &[u8; 5]) -> Result<Vec<u8>> {
+        let mut out = self.start_container(magic, None, self.ids.len() * 2 + CHECKSUM_BYTES)?;
         for &id in &self.ids {
             let mut v = id;
             loop {
@@ -194,11 +246,27 @@ impl TokenSequence {
         Ok(out)
     }
 
-    /// Serialize to the compressed `.kute` container (format 2): the same
+    /// Serialize to the compressed `.kute` container (format 4): the same
     /// header, then the ids as fixed-width little-endian integers inside one
-    /// zlib stream. Smaller than format 1 on anything repetitive; `from_bytes`
-    /// reads both.
+    /// zlib stream, then a checksum of all of it ([`CHECKSUM_BYTES`]).
+    /// Smaller than the plain form on anything repetitive; `from_bytes`
+    /// reads every format. KUTE 0.10 and earlier cannot read this;
+    /// [`TokenSequence::to_bytes_compressed_unchecked`] writes what they read.
     pub fn to_bytes_compressed(&self) -> Result<Vec<u8>> {
+        let mut out = self.compressed(MAGIC_CHECKED_COMPRESSED)?;
+        let sum = checksum(&out);
+        out.extend_from_slice(&sum);
+        Ok(out)
+    }
+
+    /// Format 2, as KUTE 0.10 and earlier wrote it, and as the peer
+    /// protocol still carries it. zlib checks the ids; nothing checks the
+    /// header, so the vocabulary it names can be rewritten unnoticed.
+    pub fn to_bytes_compressed_unchecked(&self) -> Result<Vec<u8>> {
+        self.compressed(MAGIC_COMPRESSED)
+    }
+
+    fn compressed(&self, magic: &[u8; 5]) -> Result<Vec<u8>> {
         let max = self.ids.iter().copied().max().unwrap_or(0);
         let width: usize = match max {
             0..=0xff => 1,
@@ -210,14 +278,17 @@ impl TokenSequence {
         for &id in &self.ids {
             plain.extend_from_slice(&id.to_le_bytes()[..width]);
         }
-        let out = self.start_container(MAGIC_COMPRESSED, Some(width as u8), plain.len() / 2)?;
+        let out = self.start_container(magic, Some(width as u8), plain.len() / 2 + CHECKSUM_BYTES)?;
         let mut encoder = flate2::write::ZlibEncoder::new(out, flate2::Compression::best());
         encoder.write_all(&plain)?;
         Ok(encoder.finish()?)
     }
 
-    /// Parse a `.kute` container of either format. Rejects truncated,
-    /// oversized or trailing data.
+    /// Parse a `.kute` container of any format, 1 to 4. Rejects truncated,
+    /// oversized or trailing data, and for formats 3 and 4 any container
+    /// whose checksum does not match. Formats 1 and 2 are read as before
+    /// and carry no such check: [`TokenSequence::container_format`] says
+    /// which a container is.
     ///
     /// A compressed container can hold about four thousand times its own
     /// size in ids. For a container from a party you do not trust, use
@@ -243,15 +314,37 @@ impl TokenSequence {
         Self::parse(bytes, max_tokens, false)
     }
 
+    /// Which format a container claims to be, from its first bytes alone.
+    /// Nothing else is read, so this is not a check that it is valid.
+    pub fn container_format(bytes: &[u8]) -> Result<ContainerFormat> {
+        let (compressed, checked) = match bytes.get(..MAGIC.len()) {
+            Some(m) if m == MAGIC => (false, false),
+            Some(m) if m == MAGIC_COMPRESSED => (true, false),
+            Some(m) if m == MAGIC_CHECKED => (false, true),
+            Some(m) if m == MAGIC_CHECKED_COMPRESSED => (true, true),
+            _ => return Err(KuteError::InvalidInput("not a valid .kute token sequence: missing KUTE magic".into())),
+        };
+        Ok(ContainerFormat { number: bytes[MAGIC.len() - 1], compressed, checked })
+    }
+
     fn parse(bytes: &[u8], max_tokens: u64, keep: bool) -> Result<(Self, u64)> {
         let bad = |why: &str| KuteError::InvalidInput(format!("not a valid .kute token sequence: {why}"));
         if bytes.len() < MAGIC.len() + 4 {
             return Err(bad("missing KUTE magic"));
         }
-        let compressed = match &bytes[..MAGIC.len()] {
-            m if m == MAGIC => false,
-            m if m == MAGIC_COMPRESSED => true,
-            _ => return Err(bad("missing KUTE magic")),
+        let ContainerFormat { compressed, checked, .. } = Self::container_format(bytes)?;
+        // The checksum first: nothing in a container that fails it is
+        // believed, its header included.
+        let bytes = if checked {
+            let covered = bytes.len().checked_sub(CHECKSUM_BYTES).filter(|&n| n >= MAGIC.len() + 4).ok_or_else(|| bad("too short to hold its checksum"))?;
+            if checksum(&bytes[..covered]) != bytes[covered..] {
+                return Err(KuteError::Integrity(
+                    "token container: the checksum does not match, so the header or the ids were changed after it was written, or the file is cut short".into(),
+                ));
+            }
+            &bytes[..covered]
+        } else {
+            bytes
         };
         let mut pos = MAGIC.len();
         let header_len = u32::from_le_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]]) as usize;
@@ -300,28 +393,45 @@ impl TokenSequence {
                 }
                 return Ok((Self::from_header(header, Vec::new()), expected / width as u64));
             }
-            // The count comes from the file, so it only sizes the buffer up to a
-            // fixed bound. Past that the buffer grows as real data arrives; a
-            // header that claims gigabytes over a short or corrupt stream costs
-            // nothing.
-            let mut plain = Vec::with_capacity(expected.min(MAX_PREALLOCATE) as usize);
+            // The ids are read through a small buffer and widened as they
+            // arrive, so the inflated bytes are never held whole beside the
+            // ids: for one-byte ids that would be a quarter as much again.
+            // The count comes from the file, so it only sizes the list up
+            // to a fixed bound. Past that the list grows as real data
+            // arrives; a header that claims gigabytes over a short or
+            // corrupt stream costs nothing.
+            let mut ids: Vec<u32> = Vec::with_capacity((header.count.min(MAX_PREALLOCATE / 4)) as usize);
             // One byte past the expected length, so a longer stream is caught
             // and the stream checksum is verified.
-            (&mut decoder).take(expected + 1).read_to_end(&mut plain).map_err(|e| bad(&format!("compressed ids: {e}")))?;
-            if plain.len() as u64 != expected {
+            let mut limited = (&mut decoder).take(expected + 1);
+            let mut buffer = vec![0u8; 1 << 16];
+            let (mut held, mut seen) = (0usize, 0u64);
+            loop {
+                match limited.read(&mut buffer[held..]) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        seen += n as u64;
+                        let filled = held + n;
+                        let whole = filled - filled % width;
+                        ids.extend(buffer[..whole].chunks_exact(width).map(|c| {
+                            let mut le = [0u8; 4];
+                            le[..width].copy_from_slice(c);
+                            u32::from_le_bytes(le)
+                        }));
+                        buffer.copy_within(whole..filled, 0);
+                        held = filled - whole;
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(e) => return Err(bad(&format!("compressed ids: {e}"))),
+                }
+            }
+            if seen != expected {
                 return Err(bad("token count does not match the header"));
             }
             if decoder.total_in() != remaining as u64 {
                 return Err(bad("data after the compressed ids"));
             }
-            plain
-                .chunks_exact(width)
-                .map(|c| {
-                    let mut le = [0u8; 4];
-                    le[..width].copy_from_slice(c);
-                    u32::from_le_bytes(le)
-                })
-                .collect()
+            ids
         } else {
             if header.id_bytes.is_some() {
                 return Err(bad("id_bytes belongs to the compressed format only"));
@@ -397,7 +507,7 @@ mod tests {
     #[test]
     fn describing_a_container_agrees_with_reading_it() {
         let whole = seq((0..5000u32).map(|i| i * 7919 % 70_000).collect());
-        for bytes in [whole.to_bytes().unwrap(), whole.to_bytes_compressed().unwrap()] {
+        for bytes in [whole.to_bytes().unwrap(), whole.to_bytes_compressed().unwrap(), whole.to_bytes_unchecked().unwrap(), whole.to_bytes_compressed_unchecked().unwrap()] {
             let (described, count) = TokenSequence::describe_bytes(&bytes, 5000).unwrap();
             assert_eq!(count, 5000);
             assert!(described.ids.is_empty());
@@ -440,6 +550,22 @@ mod tests {
         assert_eq!(TokenSequence::from_bytes(&empty.to_bytes().unwrap()).unwrap(), empty);
     }
 
+    /// Compressed ids are read through a buffer that is not a whole
+    /// number of three-byte ids long: an id that falls across two reads
+    /// comes back whole, at every width, checked or not.
+    #[test]
+    fn compressed_ids_longer_than_the_read_buffer_come_back_at_every_width() {
+        for (width, top) in [(1u8, 200u32), (2, 60_000), (3, 16_000_000), (4, u32::MAX)] {
+            let ids: Vec<u32> = (0..150_001u32).map(|i| i.wrapping_mul(2_654_435_761) % top).chain([top]).collect();
+            let s = seq(ids);
+            for bytes in [s.to_bytes_compressed().unwrap(), s.to_bytes_compressed_unchecked().unwrap()] {
+                assert_eq!(TokenSequence::from_bytes(&bytes).unwrap(), s, "ids of {width} bytes");
+                assert_eq!(TokenSequence::describe_bytes(&bytes, u64::MAX).unwrap().1, s.ids.len() as u64);
+                assert!(TokenSequence::from_bytes(&bytes[..bytes.len() - 9]).is_err(), "cut short, ids of {width} bytes");
+            }
+        }
+    }
+
     #[test]
     fn compressed_container_round_trip() {
         for ids in [vec![], vec![7], vec![0, 255], vec![0, 256, 65_535], vec![65_536, 3], vec![1, u32::MAX], (0..5000).map(|i| i % 97).collect()] {
@@ -454,7 +580,13 @@ mod tests {
     #[test]
     fn compressed_container_rejects_damage() {
         let s = seq((0..400).map(|i| 1000 + i % 13).collect());
-        let bytes = s.to_bytes_compressed().unwrap();
+        let checked = s.to_bytes_compressed().unwrap();
+        for cut in 0..checked.len() {
+            assert!(TokenSequence::from_bytes(&checked[..cut]).is_err(), "truncated at {cut}");
+        }
+        // The rest is about what format 2 refuses by itself, without a
+        // checksum to refuse it first.
+        let bytes = s.to_bytes_compressed_unchecked().unwrap();
         for cut in 0..bytes.len() {
             assert!(TokenSequence::from_bytes(&bytes[..cut]).is_err(), "truncated at {cut}");
         }
@@ -518,7 +650,7 @@ mod tests {
             state ^= state << 17;
             state
         };
-        for original in [base.to_bytes().unwrap(), base.to_bytes_compressed().unwrap()] {
+        for original in [base.to_bytes().unwrap(), base.to_bytes_compressed().unwrap(), base.to_bytes_unchecked().unwrap(), base.to_bytes_compressed_unchecked().unwrap()] {
             for _ in 0..6000 {
                 let mut bytes = original.clone();
                 for _ in 0..(1 + next() % 4) {
@@ -542,14 +674,15 @@ mod tests {
 
     #[test]
     fn container_rejects_damage() {
-        let bytes = seq(vec![1, 2, 300, 70_000]).to_bytes().unwrap();
-        for cut in 0..bytes.len() {
-            assert!(TokenSequence::from_bytes(&bytes[..cut]).is_err(), "truncated at {cut}");
+        for bytes in [seq(vec![1, 2, 300, 70_000]).to_bytes().unwrap(), seq(vec![1, 2, 300, 70_000]).to_bytes_unchecked().unwrap()] {
+            for cut in 0..bytes.len() {
+                assert!(TokenSequence::from_bytes(&bytes[..cut]).is_err(), "truncated at {cut}");
+            }
+            let mut extra = bytes.clone();
+            extra.push(0x05);
+            assert!(TokenSequence::from_bytes(&extra).is_err());
         }
-        let mut extra = bytes.clone();
-        extra.push(0x05);
-        assert!(TokenSequence::from_bytes(&extra).is_err());
-        let mut overflow = seq(vec![]).to_bytes().unwrap();
+        let mut overflow = seq(vec![]).to_bytes_unchecked().unwrap();
         overflow.extend_from_slice(&[0xff, 0xff, 0xff, 0xff, 0x7f]);
         assert!(TokenSequence::from_bytes(&overflow).is_err());
         assert!(TokenSequence::from_bytes(b"not a kute file").is_err());
@@ -566,7 +699,7 @@ mod tests {
             ids: vec![5],
             escapes: Vec::new(),
         };
-        let mut bytes = seq.to_bytes().unwrap();
+        let mut bytes = seq.to_bytes_unchecked().unwrap();
         assert_eq!(bytes.pop(), Some(5));
         let mut exact = bytes.clone();
         exact.push(5);
@@ -574,5 +707,100 @@ mod tests {
         // The same id with a continuation bit and a zero byte after it.
         bytes.extend_from_slice(&[0x85, 0x00]);
         assert!(TokenSequence::from_bytes(&bytes).is_err());
+    }
+
+    /// Every way of changing one bit of a container.
+    fn single_bit_changes(bytes: &[u8]) -> impl Iterator<Item = (usize, Vec<u8>)> + '_ {
+        (0..bytes.len() * 8).map(move |bit| {
+            let mut changed = bytes.to_vec();
+            changed[bit / 8] ^= 1 << (bit % 8);
+            (bit, changed)
+        })
+    }
+
+    #[test]
+    fn a_single_bit_change_anywhere_in_a_checked_container_is_refused() {
+        let mut s = seq(vec![1, 2, 3, 300, 5, 6, 70_000, 8]);
+        s.escapes = vec!["X".into()];
+        for (bytes, number) in [(s.to_bytes().unwrap(), 3), (s.to_bytes_compressed().unwrap(), 4)] {
+            assert_eq!(TokenSequence::from_bytes(&bytes).unwrap(), s);
+            let format = TokenSequence::container_format(&bytes).unwrap();
+            assert!(format.checked && format.number == number && format.compressed == (number == 4));
+            for (bit, changed) in single_bit_changes(&bytes) {
+                assert!(TokenSequence::from_bytes(&changed).is_err(), "format {number}: bit {bit} changed and the container was still read");
+                assert!(TokenSequence::describe_bytes(&changed, u64::MAX).is_err(), "format {number}: bit {bit}");
+            }
+        }
+    }
+
+    /// What the checksum is for, shown on the format that has none: the
+    /// same change that format 3 refuses, format 1 reads as other ids.
+    #[test]
+    fn an_unchecked_container_reads_a_changed_id_as_another_id() {
+        let s = seq(vec![1, 2, 3, 4, 5, 6, 7, 8]);
+        let old = s.to_bytes_unchecked().unwrap();
+        assert_eq!(TokenSequence::from_bytes(&old).unwrap(), s);
+        assert!(!TokenSequence::container_format(&old).unwrap().checked);
+        assert_eq!(s.to_bytes().unwrap().len(), old.len() + CHECKSUM_BYTES);
+        let mut changed = old.clone();
+        let last = changed.len() - 1;
+        changed[last] ^= 1;
+        let read = TokenSequence::from_bytes(&changed).unwrap();
+        assert_eq!(read.ids, vec![1, 2, 3, 4, 5, 6, 7, 9]);
+        // The same bit in the checked form.
+        let mut checked = s.to_bytes().unwrap();
+        let at = checked.len() - CHECKSUM_BYTES - 1;
+        checked[at] ^= 1;
+        assert!(matches!(TokenSequence::from_bytes(&checked), Err(KuteError::Integrity(_))));
+    }
+
+    /// A header rewritten to name another vocabulary, or the same one in
+    /// another version, and a container relabelled as an older format.
+    #[test]
+    fn a_rewritten_header_or_a_relabelled_format_is_refused() {
+        let s = seq((0..50).map(|i| i % 7).collect());
+        let rewrite = |bytes: &[u8], from: &str, to: &str| {
+            assert_eq!(from.len(), to.len());
+            let at = bytes.windows(from.len()).position(|w| w == from.as_bytes()).unwrap_or_else(|| panic!("{from} is not in the header"));
+            let mut out = bytes.to_vec();
+            out[at..at + to.len()].copy_from_slice(to.as_bytes());
+            out
+        };
+        let changes = [("\"sha256:00\"", "\"sha256:ff\""), ("\"1.0.0\"", "\"1.0.1\""), ("kute:test", "kute:tesu"), ("\"text\",\"adapter\"", "\"text\",\"adaptor\"")];
+        for bytes in [s.to_bytes().unwrap(), s.to_bytes_compressed().unwrap()] {
+            for (from, to) in changes {
+                let refused = TokenSequence::from_bytes(&rewrite(&bytes, from, to)).unwrap_err();
+                assert!(matches!(refused, KuteError::Integrity(_)), "{from} to {to}: {refused}");
+            }
+            // Relabelled as each other format, and as the same format
+            // without its checksum.
+            for other in 1..=4u8 {
+                let mut relabelled = bytes.clone();
+                if relabelled[4] == other {
+                    continue;
+                }
+                relabelled[4] = other;
+                assert!(TokenSequence::from_bytes(&relabelled).is_err(), "relabelled as format {other}");
+            }
+        }
+        // The formats without a checksum take the same rewrites: this is
+        // what a file written by 0.10 or earlier cannot promise.
+        for bytes in [s.to_bytes_unchecked().unwrap(), s.to_bytes_compressed_unchecked().unwrap()] {
+            let read = TokenSequence::from_bytes(&rewrite(&bytes, "\"sha256:00\"", "\"sha256:ff\"")).unwrap();
+            assert_eq!((read.vocabulary_digest.as_str(), &read.ids), ("sha256:ff", &s.ids));
+            let read = TokenSequence::from_bytes(&rewrite(&bytes, "\"1.0.0\"", "\"1.0.1\"")).unwrap();
+            assert_eq!(read.vocabulary_version, Version::new(1, 0, 1));
+        }
+    }
+
+    #[test]
+    fn a_checked_container_too_short_for_its_checksum_is_refused() {
+        for magic in [MAGIC_CHECKED, MAGIC_CHECKED_COMPRESSED] {
+            for length in 0..MAGIC.len() + 4 + CHECKSUM_BYTES {
+                let mut bytes = magic.to_vec();
+                bytes.resize(length.max(MAGIC.len()), 0);
+                assert!(TokenSequence::from_bytes(&bytes).is_err(), "{length} bytes");
+            }
+        }
     }
 }
