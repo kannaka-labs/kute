@@ -1,2 +1,4 @@
 # Conformance vectors are compared byte for byte.
 specifications/kvf/vectors/** -text
+# Containers written by released versions are compared byte for byte.
+crates/kute-events/tests/fixtures/** -text

@@ -1,0 +1,7132 @@
+{
+ "what": "KUTE on made-up interface events: pack, name, predict, keep stable. Every baseline is reported.",
+ "kute": "kute 0.10.0",
+ "size": "full",
+ "seed": 1,
+ "python": "3.14.3",
+ "node": "v24.13.0",
+ "not_installed": [],
+ "corpus": {
+  "train": {
+   "events": 200040,
+   "bytes": 25748882,
+   "sha256": "682c01942523b618f28800640f7cc4c94e7fbb44f2609093e63fc83af9d90743",
+   "matches_lock": true
+  },
+  "validation": {
+   "events": 20019,
+   "bytes": 2558166,
+   "sha256": "307a933da5b8c6ed9fed90fbbf89000378fb940ca450085d1413ea9ef7d2b76e",
+   "matches_lock": true
+  },
+  "test": {
+   "events": 20018,
+   "bytes": 2559630,
+   "sha256": "7a248d520b1bad6be22af6f1588ec80024844ce5b6099aae35a4c3a2bcefa015",
+   "matches_lock": true
+  },
+  "drift": {
+   "events": 40005,
+   "bytes": 5145375,
+   "sha256": "9dc70528ef936545841ea7d6b5c7f17dbeea268d418486c2ed5447c185d8bcb1",
+   "matches_lock": true
+  }
+ },
+ "symbols": {
+  "in_train": 120,
+  "the_format_allows": 156
+ },
+ "vocabularies": {
+  "workflow order, 160": {
+   "tokens": 160,
+   "merges": 40,
+   "longest_token_events": 7,
+   "kvf_bytes": 18494,
+   "kvfb_bytes": 1489,
+   "train_seconds": 1.158,
+   "train_peak_memory_bytes": 29794304,
+   "digest": "sha256:090818d9ef81364b7318b62d98d707e6560f3140be49c540299d2a896d97754f"
+  },
+  "workflow order, 256": {
+   "tokens": 256,
+   "merges": 136,
+   "longest_token_events": 11,
+   "kvf_bytes": 41923,
+   "kvfb_bytes": 1999,
+   "train_seconds": 1.146,
+   "train_peak_memory_bytes": 29732864,
+   "digest": "sha256:517c1f4d89359aa7b0497f4acaf3744a0a4ed563eb3cbf7b8f9cb023f7d122f1"
+  },
+  "workflow order, 512": {
+   "tokens": 512,
+   "merges": 392,
+   "longest_token_events": 14,
+   "kvf_bytes": 110937,
+   "kvfb_bytes": 3104,
+   "train_seconds": 1.372,
+   "train_peak_memory_bytes": 29822976,
+   "digest": "sha256:19c68c102bd10816f763cbf4910ba908da2924df568d9ac91ee9aaacff209652"
+  },
+  "workflow order, 1024": {
+   "tokens": 1024,
+   "merges": 904,
+   "longest_token_events": 16,
+   "kvf_bytes": 290617,
+   "kvfb_bytes": 5235,
+   "train_seconds": 1.594,
+   "train_peak_memory_bytes": 29822976,
+   "digest": "sha256:094be4fa6e40bba8d0afc7dec0fe23c92034faf3c9d48be77f8ea88b0cd6ffb6"
+  },
+  "workflow order, 4096": {
+   "tokens": 4096,
+   "merges": 3976,
+   "longest_token_events": 27,
+   "kvf_bytes": 1746059,
+   "kvfb_bytes": 15343,
+   "train_seconds": 2.251,
+   "train_peak_memory_bytes": 29773824,
+   "digest": "sha256:7849039a02c847c6a7b92bff6e80e24fef235c936f1fcfa65006500db51616f5"
+  },
+  "time order, 160": {
+   "tokens": 160,
+   "merges": 40,
+   "longest_token_events": 4,
+   "kvf_bytes": 16890,
+   "kvfb_bytes": 1468,
+   "train_seconds": 1.247,
+   "train_peak_memory_bytes": 29818880,
+   "digest": "sha256:f0729ac54cdfa7ae64d0761fd935f55c43e36ef56057bea3777db3d112f40e16"
+  },
+  "time order, 256": {
+   "tokens": 256,
+   "merges": 136,
+   "longest_token_events": 5,
+   "kvf_bytes": 34135,
+   "kvfb_bytes": 1930,
+   "train_seconds": 1.161,
+   "train_peak_memory_bytes": 29822976,
+   "digest": "sha256:0ca75bb9ade9e357e4e5ac77c7b59a49d468dc399214c3227384b052d7e9b9c1"
+  },
+  "time order, 512": {
+   "tokens": 512,
+   "merges": 392,
+   "longest_token_events": 7,
+   "kvf_bytes": 81472,
+   "kvfb_bytes": 2835,
+   "train_seconds": 1.554,
+   "train_peak_memory_bytes": 29851648,
+   "digest": "sha256:308fd820711967ee119024b850e04e0caa68e6da031e1f3e2130f39e2cee28b0"
+  },
+  "time order, 1024": {
+   "tokens": 1024,
+   "merges": 904,
+   "longest_token_events": 8,
+   "kvf_bytes": 179950,
+   "kvfb_bytes": 4595,
+   "train_seconds": 2.079,
+   "train_peak_memory_bytes": 29753344,
+   "digest": "sha256:7e728c28214c33b561fd29151ee5a585a899362ad2bc80f79c1d389d5b4cb31c"
+  },
+  "time order, 4096": {
+   "tokens": 4096,
+   "merges": 3976,
+   "longest_token_events": 10,
+   "kvf_bytes": 822863,
+   "kvfb_bytes": 14267,
+   "train_seconds": 1.724,
+   "train_peak_memory_bytes": 29872128,
+   "digest": "sha256:646794822807d7cf6b20dce7b7e0e02b1ce5365b8ee1316e28b1d86d5d3a8bec"
+  }
+ },
+ "exact_records": {
+  "train": {
+   "events": 200040,
+   "bytes": 25748882,
+   "sha256": "682c01942523b618f28800640f7cc4c94e7fbb44f2609093e63fc83af9d90743",
+   "container_bytes": 1072322,
+   "byte_for_byte": true,
+   "header_says_byte_exact": true,
+   "header_sha256_matches": true,
+   "pack_seconds": 27.66,
+   "unpack_seconds": 0.7,
+   "pack_peak_memory_bytes": 218673152,
+   "gzip_9_bytes": 2115524,
+   "zstd_19_bytes": 1582098
+  },
+  "validation": {
+   "events": 20019,
+   "bytes": 2558166,
+   "sha256": "307a933da5b8c6ed9fed90fbbf89000378fb940ca450085d1413ea9ef7d2b76e",
+   "container_bytes": 110897,
+   "byte_for_byte": true,
+   "header_says_byte_exact": true,
+   "header_sha256_matches": true,
+   "pack_seconds": 4.16,
+   "unpack_seconds": 0.62,
+   "pack_peak_memory_bytes": 32321536,
+   "gzip_9_bytes": 211305,
+   "zstd_19_bytes": 159888
+  },
+  "test": {
+   "events": 20018,
+   "bytes": 2559630,
+   "sha256": "7a248d520b1bad6be22af6f1588ec80024844ce5b6099aae35a4c3a2bcefa015",
+   "container_bytes": 111053,
+   "byte_for_byte": true,
+   "header_says_byte_exact": true,
+   "header_sha256_matches": true,
+   "pack_seconds": 3.15,
+   "unpack_seconds": 0.23,
+   "pack_peak_memory_bytes": 32116736,
+   "gzip_9_bytes": 211710,
+   "zstd_19_bytes": 160120
+  },
+  "drift": {
+   "events": 40005,
+   "bytes": 5145375,
+   "sha256": "9dc70528ef936545841ea7d6b5c7f17dbeea268d418486c2ed5447c185d8bcb1",
+   "container_bytes": 225225,
+   "byte_for_byte": true,
+   "header_says_byte_exact": true,
+   "header_sha256_matches": true,
+   "pack_seconds": 5.28,
+   "unpack_seconds": 0.26,
+   "pack_peak_memory_bytes": 56676352,
+   "gzip_9_bytes": 430632,
+   "zstd_19_bytes": 324470
+  }
+ },
+ "odd_inputs": [
+  {
+   "input": "a single event",
+   "bytes": 133,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "an empty file",
+   "bytes": 0,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "an empty line between two records",
+   "bytes": 256,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "WRONG FLAG: the header says byte exact, the bytes differ"
+  },
+  {
+   "input": "a line of spaces between two records",
+   "bytes": 259,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": false,
+   "verdict": "values kept, bytes differ, and the header says so"
+  },
+  {
+   "input": "no line break at the end",
+   "bytes": 254,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": false,
+   "verdict": "values kept, bytes differ, and the header says so"
+  },
+  {
+   "input": "Windows line ends",
+   "bytes": 257,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": false,
+   "verdict": "values kept, bytes differ, and the header says so"
+  },
+  {
+   "input": "keys not sorted, spaces after the commas",
+   "bytes": 146,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": false,
+   "verdict": "values kept, bytes differ, and the header says so"
+  },
+  {
+   "input": "time going back",
+   "bytes": 264,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "a negative time",
+   "bytes": 131,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "time 2^63 - 1",
+   "bytes": 148,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "time 2^63",
+   "bytes": 148,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: field \"t\" is not a whole number written as an integer; choose a finer time unit"
+  },
+  {
+   "input": "a time with a fraction",
+   "bytes": 132,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: field \"t\" is not a whole number written as an integer; choose a finer time unit"
+  },
+  {
+   "input": "a time written as text",
+   "bytes": 133,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: field \"t\" is not a whole number written as an integer; choose a finer time unit"
+  },
+  {
+   "input": "an extra field with emoji, CJK and U+2028",
+   "bytes": 162,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "an extra field holding nested values",
+   "bytes": 172,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "an extra field of 100,000 characters",
+   "bytes": 100143,
+   "packed": true,
+   "same_bytes": true,
+   "same_values": true,
+   "header_says_byte_exact": true,
+   "verdict": "exact"
+  },
+  {
+   "input": "a number written as 0.50",
+   "bytes": 142,
+   "packed": true,
+   "same_bytes": false,
+   "same_values": true,
+   "header_says_byte_exact": false,
+   "verdict": "values kept, bytes differ, and the header says so"
+  },
+  {
+   "input": "the same key twice",
+   "bytes": 139,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: an object repeats the key \"t\" (the adapter option strict=false accepts it)"
+  },
+  {
+   "input": "a byte order mark at the start",
+   "bytes": 136,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: expected value at line 1 column 1"
+  },
+  {
+   "input": "bytes that are not UTF-8",
+   "bytes": 135,
+   "packed": false,
+   "verdict": "refused at pack",
+   "says": "kute: invalid input: line 1: invalid unicode code point at line 1 column 131"
+  }
+ ],
+ "pack": {
+  "input": "test.jsonl, cut in time order as the events arrive",
+  "messages": {
+   "1": 100,
+   "10": 100,
+   "100": 50,
+   "whole": 1
+  },
+  "events_in_whole": 20018,
+  "settings": {
+   "gzip": "Python gzip, level 9, mtime 0",
+   "zstd": "python-zstandard 0.25.0, level 19",
+   "zstd dictionary": "16384 bytes asked, trained on 4000 ten-event messages from train.jsonl, one per form; one setting tried",
+   "brotli": "Node zlib, quality 11, window 22 bits",
+   "xz": "Python lzma, preset 9 with the extreme flag, the .xz container; the dictionary is cut to the input's size, which changes no output size",
+   "no frame header": "symbols table only: Zstandard without magic number, content size or checksum, and deflate without the gzip wrapper. A general compressor with the same framing taken off as `ids alone` has",
+   "CBOR": "cbor2 defaults, one item per event",
+   "MessagePack": "msgpack defaults, one item per event",
+   "renamed": "keys of one letter; session, workflow and agent as numbers; progress in hundredths; thing, state and act as one number from a fixed table of every symbol the format allows; reason as its place in the format's list. Exact both ways, checked on every test event.",
+   "plain coding, tables from training": "symbols and agents numbered by frequency in train.jsonl (that numbering is the shared context), a flags byte, the rest as variable-length numbers, time as the difference from the event before in the message. Exact both ways, checked on every test event.",
+   "plain coding, format tables": "the same coding with the symbol numbered from the renaming step's fixed table and the agent by its own number: nothing learned, so no shared context. Exact both ways, checked on every test event.",
+   "plain columns, format tables": "the same numbers, one column per field, each column compressed by itself when that is smaller, a length before each. A hand-written column store of about fifty lines, with no shared context. Exact both ways, checked on every test event.",
+   "KUTE events container": "kute events pack --symbol-field state --time-field t --group-field workflow; one setting tried",
+   "KUTE tokens": "kute encode --unknown escape, the symbol stream only; ids alone is the container without its header",
+   "split": "symbols as KUTE tokens (vocabulary 1024, time order) or as fixed codes, beside the other fields as canonical JSON with zstd -19"
+  },
+  "records": [
+   {
+    "method": "JSON",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 126.87,
+     "10": 1278.94,
+     "100": 12791.14,
+     "whole": 2559630.0
+    },
+    "bytes_per_event": {
+     "1": 126.87,
+     "10": 127.894,
+     "100": 127.911,
+     "whole": 127.866
+    }
+   },
+   {
+    "method": "JSON + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 123.45,
+     "10": 294.91,
+     "100": 1344.38,
+     "whole": 211710.0
+    },
+    "bytes_per_event": {
+     "1": 123.45,
+     "10": 29.491,
+     "100": 13.444,
+     "whole": 10.576
+    },
+    "whole_seconds": 0.138
+   },
+   {
+    "method": "JSON + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 175.2,
+     "10": 341.8,
+     "100": 1235.92,
+     "whole": 152508.0
+    },
+    "bytes_per_event": {
+     "1": 175.2,
+     "10": 34.18,
+     "100": 12.359,
+     "whole": 7.619
+    },
+    "whole_seconds": 9.2914
+   },
+   {
+    "method": "JSON + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 112.45,
+     "10": 279.52,
+     "100": 1200.06,
+     "whole": 160120.0
+    },
+    "bytes_per_event": {
+     "1": 112.45,
+     "10": 27.952,
+     "100": 12.001,
+     "whole": 7.999
+    },
+    "whole_seconds": 6.6206
+   },
+   {
+    "method": "JSON + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 45.22,
+     "10": 139.25,
+     "100": 953.66,
+     "whole": 162877.0
+    },
+    "bytes_per_event": {
+     "1": 45.22,
+     "10": 13.925,
+     "100": 9.537,
+     "whole": 8.137
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "JSON, renamed",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 50.68,
+     "10": 507.08,
+     "100": 5074.52,
+     "whole": 1014430.0
+    },
+    "bytes_per_event": {
+     "1": 50.68,
+     "10": 50.708,
+     "100": 50.745,
+     "whole": 50.676
+    }
+   },
+   {
+    "method": "JSON, renamed + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 67.82,
+     "10": 173.73,
+     "100": 968.06,
+     "whole": 177280.0
+    },
+    "bytes_per_event": {
+     "1": 67.82,
+     "10": 17.373,
+     "100": 9.681,
+     "whole": 8.856
+    },
+    "whole_seconds": 0.1682
+   },
+   {
+    "method": "JSON, renamed + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 108.6,
+     "10": 214.04,
+     "100": 906.08,
+     "whole": 121576.0
+    },
+    "bytes_per_event": {
+     "1": 108.6,
+     "10": 21.404,
+     "100": 9.061,
+     "whole": 6.073
+    },
+    "whole_seconds": 2.1739
+   },
+   {
+    "method": "JSON, renamed + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 56.61,
+     "10": 154.45,
+     "100": 803.4,
+     "whole": 129550.0
+    },
+    "bytes_per_event": {
+     "1": 56.61,
+     "10": 15.445,
+     "100": 8.034,
+     "whole": 6.472
+    },
+    "whole_seconds": 1.7184
+   },
+   {
+    "method": "JSON, renamed + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 42.05,
+     "10": 113.4,
+     "100": 762.6,
+     "whole": 131400.0
+    },
+    "bytes_per_event": {
+     "1": 42.05,
+     "10": 11.34,
+     "100": 7.626,
+     "whole": 6.564
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "CBOR",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 99.71,
+     "10": 1006.65,
+     "100": 10058.8,
+     "whole": 2012401.0
+    },
+    "bytes_per_event": {
+     "1": 99.71,
+     "10": 100.665,
+     "100": 100.588,
+     "whole": 100.53
+    }
+   },
+   {
+    "method": "CBOR + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 114.04,
+     "10": 314.8,
+     "100": 1441.86,
+     "whole": 202503.0
+    },
+    "bytes_per_event": {
+     "1": 114.04,
+     "10": 31.48,
+     "100": 14.419,
+     "whole": 10.116
+    },
+    "whole_seconds": 0.1199
+   },
+   {
+    "method": "CBOR + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 156.88,
+     "10": 336.64,
+     "100": 1327.6,
+     "whole": 152488.0
+    },
+    "bytes_per_event": {
+     "1": 156.88,
+     "10": 33.664,
+     "100": 13.276,
+     "whole": 7.618
+    },
+    "whole_seconds": 3.1081
+   },
+   {
+    "method": "CBOR + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 100.81,
+     "10": 292.02,
+     "100": 1320.12,
+     "whole": 165925.0
+    },
+    "bytes_per_event": {
+     "1": 100.81,
+     "10": 29.202,
+     "100": 13.201,
+     "whole": 8.289
+    },
+    "whole_seconds": 3.3254
+   },
+   {
+    "method": "CBOR + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 39.72,
+     "10": 145.59,
+     "100": 1007.5,
+     "whole": 170863.0
+    },
+    "bytes_per_event": {
+     "1": 39.72,
+     "10": 14.559,
+     "100": 10.075,
+     "whole": 8.535
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "CBOR, renamed",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 26.4,
+     "10": 264.36,
+     "100": 2647.48,
+     "whole": 529891.0
+    },
+    "bytes_per_event": {
+     "1": 26.4,
+     "10": 26.436,
+     "100": 26.475,
+     "whole": 26.471
+    }
+   },
+   {
+    "method": "CBOR, renamed + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 46.39,
+     "10": 151.14,
+     "100": 915.34,
+     "whole": 152968.0
+    },
+    "bytes_per_event": {
+     "1": 46.39,
+     "10": 15.114,
+     "100": 9.153,
+     "whole": 7.642
+    },
+    "whole_seconds": 0.1484
+   },
+   {
+    "method": "CBOR, renamed + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 84.16,
+     "10": 183.36,
+     "100": 843.28,
+     "whole": 115480.0
+    },
+    "bytes_per_event": {
+     "1": 84.16,
+     "10": 18.336,
+     "100": 8.433,
+     "whole": 5.769
+    },
+    "whole_seconds": 0.4687
+   },
+   {
+    "method": "CBOR, renamed + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 35.4,
+     "10": 142.07,
+     "100": 786.4,
+     "whole": 130632.0
+    },
+    "bytes_per_event": {
+     "1": 35.4,
+     "10": 14.207,
+     "100": 7.864,
+     "whole": 6.526
+    },
+    "whole_seconds": 0.6339
+   },
+   {
+    "method": "CBOR, renamed + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 36.98,
+     "10": 113.43,
+     "100": 749.82,
+     "whole": 131308.0
+    },
+    "bytes_per_event": {
+     "1": 36.98,
+     "10": 11.343,
+     "100": 7.498,
+     "whole": 6.559
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "MessagePack",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 99.71,
+     "10": 1006.65,
+     "100": 10058.8,
+     "whole": 2012401.0
+    },
+    "bytes_per_event": {
+     "1": 99.71,
+     "10": 100.665,
+     "100": 100.588,
+     "whole": 100.53
+    }
+   },
+   {
+    "method": "MessagePack + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 118.59,
+     "10": 320.71,
+     "100": 1450.5,
+     "whole": 202505.0
+    },
+    "bytes_per_event": {
+     "1": 118.59,
+     "10": 32.071,
+     "100": 14.505,
+     "whole": 10.116
+    },
+    "whole_seconds": 0.1946
+   },
+   {
+    "method": "MessagePack + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 159.28,
+     "10": 343.44,
+     "100": 1338.96,
+     "whole": 152736.0
+    },
+    "bytes_per_event": {
+     "1": 159.28,
+     "10": 34.344,
+     "100": 13.39,
+     "whole": 7.63
+    },
+    "whole_seconds": 4.1582
+   },
+   {
+    "method": "MessagePack + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 107.37,
+     "10": 300.92,
+     "100": 1329.5,
+     "whole": 165954.0
+    },
+    "bytes_per_event": {
+     "1": 107.37,
+     "10": 30.092,
+     "100": 13.295,
+     "whole": 8.29
+    },
+    "whole_seconds": 3.2038
+   },
+   {
+    "method": "MessagePack + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 39.77,
+     "10": 145.29,
+     "100": 1007.0,
+     "whole": 170900.0
+    },
+    "bytes_per_event": {
+     "1": 39.77,
+     "10": 14.529,
+     "100": 10.07,
+     "whole": 8.537
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "MessagePack, renamed",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 25.38,
+     "10": 253.96,
+     "100": 2539.54,
+     "whole": 507681.0
+    },
+    "bytes_per_event": {
+     "1": 25.38,
+     "10": 25.396,
+     "100": 25.395,
+     "whole": 25.361
+    }
+   },
+   {
+    "method": "MessagePack, renamed + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 46.38,
+     "10": 150.24,
+     "100": 909.68,
+     "whole": 151599.0
+    },
+    "bytes_per_event": {
+     "1": 46.38,
+     "10": 15.024,
+     "100": 9.097,
+     "whole": 7.573
+    },
+    "whole_seconds": 0.0778
+   },
+   {
+    "method": "MessagePack, renamed + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 82.0,
+     "10": 179.4,
+     "100": 816.96,
+     "whole": 110912.0
+    },
+    "bytes_per_event": {
+     "1": 82.0,
+     "10": 17.94,
+     "100": 8.17,
+     "whole": 5.541
+    },
+    "whole_seconds": 0.3601
+   },
+   {
+    "method": "MessagePack, renamed + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 34.38,
+     "10": 138.95,
+     "100": 758.88,
+     "whole": 126531.0
+    },
+    "bytes_per_event": {
+     "1": 34.38,
+     "10": 13.895,
+     "100": 7.589,
+     "whole": 6.321
+    },
+    "whole_seconds": 0.3377
+   },
+   {
+    "method": "MessagePack, renamed + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 37.6,
+     "10": 111.88,
+     "100": 731.24,
+     "whole": 127534.0
+    },
+    "bytes_per_event": {
+     "1": 37.6,
+     "10": 11.188,
+     "100": 7.312,
+     "whole": 6.371
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, tables from training",
+    "context_bytes": 4574,
+    "mean_bytes": {
+     "1": 12.39,
+     "10": 106.36,
+     "100": 1043.9,
+     "whole": 208334.0
+    },
+    "bytes_per_event": {
+     "1": 12.39,
+     "10": 10.636,
+     "100": 10.439,
+     "whole": 10.407
+    },
+    "break_even_events": {
+     "1": 38117,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, tables from training + gzip -9",
+    "context_bytes": 4574,
+    "mean_bytes": {
+     "1": 32.39,
+     "10": 102.96,
+     "100": 659.38,
+     "whole": 116769.0
+    },
+    "bytes_per_event": {
+     "1": 32.39,
+     "10": 10.296,
+     "100": 6.594,
+     "whole": 5.833
+    },
+    "whole_seconds": 0.0165,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, tables from training + xz -9e",
+    "context_bytes": 4574,
+    "mean_bytes": {
+     "1": 69.68,
+     "10": 144.56,
+     "100": 649.84,
+     "whole": 89272.0
+    },
+    "bytes_per_event": {
+     "1": 69.68,
+     "10": 14.456,
+     "100": 6.498,
+     "whole": 4.46
+    },
+    "whole_seconds": 0.1139,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": 457401
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, tables from training + zstd -19",
+    "context_bytes": 4574,
+    "mean_bytes": {
+     "1": 21.39,
+     "10": 98.24,
+     "100": 639.82,
+     "whole": 109277.0
+    },
+    "bytes_per_event": {
+     "1": 21.39,
+     "10": 9.824,
+     "100": 6.398,
+     "whole": 5.459
+    },
+    "whole_seconds": 0.1252,
+    "break_even_events": {
+     "1": null,
+     "10": 86302,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, tables from training + zstd -19 with a trained dictionary",
+    "context_bytes": 20958,
+    "mean_bytes": {
+     "1": 25.39,
+     "10": 92.94,
+     "100": 617.06,
+     "whole": 109506.0
+    },
+    "bytes_per_event": {
+     "1": 25.39,
+     "10": 9.294,
+     "100": 6.171,
+     "whole": 5.47
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 35949,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, format tables",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 12.51,
+     "10": 107.24,
+     "100": 1052.3,
+     "whole": 209994.0
+    },
+    "bytes_per_event": {
+     "1": 12.51,
+     "10": 10.724,
+     "100": 10.523,
+     "whole": 10.49
+    }
+   },
+   {
+    "method": "plain coding, format tables + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 32.51,
+     "10": 103.52,
+     "100": 672.84,
+     "whole": 117266.0
+    },
+    "bytes_per_event": {
+     "1": 32.51,
+     "10": 10.352,
+     "100": 6.728,
+     "whole": 5.858
+    },
+    "whole_seconds": 0.0156
+   },
+   {
+    "method": "plain coding, format tables + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 70.0,
+     "10": 145.8,
+     "100": 660.88,
+     "whole": 91212.0
+    },
+    "bytes_per_event": {
+     "1": 70.0,
+     "10": 14.58,
+     "100": 6.609,
+     "whole": 4.556
+    },
+    "whole_seconds": 0.1072
+   },
+   {
+    "method": "plain coding, format tables + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 21.51,
+     "10": 98.77,
+     "100": 652.18,
+     "whole": 111508.0
+    },
+    "bytes_per_event": {
+     "1": 21.51,
+     "10": 9.877,
+     "100": 6.522,
+     "whole": 5.57
+    },
+    "whole_seconds": 0.1306
+   },
+   {
+    "method": "plain coding, format tables + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 25.51,
+     "10": 95.09,
+     "100": 632.68,
+     "whole": 111674.0
+    },
+    "bytes_per_event": {
+     "1": 25.51,
+     "10": 9.509,
+     "100": 6.327,
+     "whole": 5.579
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 44522,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "JSON + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 101.07,
+     "10": 237.13,
+     "100": 1069.0,
+     "whole": 152928.0
+    },
+    "bytes_per_event": {
+     "1": 101.07,
+     "10": 23.713,
+     "100": 10.69,
+     "whole": 7.64
+    },
+    "whole_seconds": 7.0542
+   },
+   {
+    "method": "JSON, renamed + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 54.45,
+     "10": 143.41,
+     "100": 766.66,
+     "whole": 124195.0
+    },
+    "bytes_per_event": {
+     "1": 54.45,
+     "10": 14.341,
+     "100": 7.667,
+     "whole": 6.204
+    },
+    "whole_seconds": 2.4274
+   },
+   {
+    "method": "CBOR + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 94.38,
+     "10": 260.88,
+     "100": 1181.88,
+     "whole": 160717.0
+    },
+    "bytes_per_event": {
+     "1": 94.38,
+     "10": 26.088,
+     "100": 11.819,
+     "whole": 8.029
+    },
+    "whole_seconds": 6.7505
+   },
+   {
+    "method": "CBOR, renamed + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 30.4,
+     "10": 139.82,
+     "100": 754.08,
+     "whole": 124270.0
+    },
+    "bytes_per_event": {
+     "1": 30.4,
+     "10": 13.982,
+     "100": 7.541,
+     "whole": 6.208
+    },
+    "whole_seconds": 1.9728
+   },
+   {
+    "method": "MessagePack + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 97.29,
+     "10": 264.86,
+     "100": 1200.7,
+     "whole": 160980.0
+    },
+    "bytes_per_event": {
+     "1": 97.29,
+     "10": 26.486,
+     "100": 12.007,
+     "whole": 8.042
+    },
+    "whole_seconds": 7.1343
+   },
+   {
+    "method": "MessagePack, renamed + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 29.38,
+     "10": 140.27,
+     "100": 726.18,
+     "whole": 119305.0
+    },
+    "bytes_per_event": {
+     "1": 29.38,
+     "10": 14.027,
+     "100": 7.262,
+     "whole": 5.96
+    },
+    "whole_seconds": 1.4961
+   },
+   {
+    "method": "plain coding, tables from training + brotli -q 11",
+    "context_bytes": 4574,
+    "mean_bytes": {
+     "1": 16.39,
+     "10": 104.9,
+     "100": 596.86,
+     "whole": 95653.0
+    },
+    "bytes_per_event": {
+     "1": 16.39,
+     "10": 10.49,
+     "100": 5.969,
+     "whole": 4.778
+    },
+    "whole_seconds": 0.9908,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": 26138,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "plain coding, format tables + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 16.51,
+     "10": 107.57,
+     "100": 614.4,
+     "whole": 97442.0
+    },
+    "bytes_per_event": {
+     "1": 16.51,
+     "10": 10.757,
+     "100": 6.144,
+     "whole": 4.868
+    },
+    "whole_seconds": 1.4219
+   },
+   {
+    "method": "plain columns, format tables, zstd -19 a column",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 22.39,
+     "10": 116.0,
+     "100": 674.5,
+     "whole": 95011.0
+    },
+    "bytes_per_event": {
+     "1": 22.39,
+     "10": 11.6,
+     "100": 6.745,
+     "whole": 4.746
+    },
+    "whole_seconds": 0.2899
+   },
+   {
+    "method": "plain columns, format tables, xz -9e a column",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 22.39,
+     "10": 116.36,
+     "100": 854.62,
+     "whole": 89485.0
+    },
+    "bytes_per_event": {
+     "1": 22.39,
+     "10": 11.636,
+     "100": 8.546,
+     "whole": 4.47
+    },
+    "whole_seconds": 0.5297
+   },
+   {
+    "method": "KUTE events container (zstd columns)",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 1208.19,
+     "10": 1605.54,
+     "100": 2547.72,
+     "whole": 111053.0
+    },
+    "bytes_per_event": {
+     "1": 1208.19,
+     "10": 160.554,
+     "100": 25.477,
+     "whole": 5.548
+    },
+    "whole_seconds": 3.3228
+   },
+   {
+    "method": "KUTE events container (zlib columns)",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 1194.55,
+     "10": 1593.76,
+     "100": 2552.14,
+     "whole": 122726.0
+    },
+    "bytes_per_event": {
+     "1": 1194.55,
+     "10": 159.376,
+     "100": 25.521,
+     "whole": 6.131
+    },
+    "whole_seconds": 1.0006
+   },
+   {
+    "method": "KUTE events container (zstd columns) on the renamed form",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 1024.77,
+     "10": 1256.84,
+     "100": 2006.02,
+     "whole": 95769.0
+    },
+    "bytes_per_event": {
+     "1": 1024.77,
+     "10": 125.684,
+     "100": 20.06,
+     "whole": 4.784
+    }
+   },
+   {
+    "method": "split: KUTE token container for the symbols + the other fields",
+    "context_bytes": 4595,
+    "mean_bytes": {
+     "1": 306.61,
+     "10": 418.28,
+     "100": 1158.5,
+     "whole": 141503.0
+    },
+    "bytes_per_event": {
+     "1": 306.61,
+     "10": 41.828,
+     "100": 11.585,
+     "whole": 7.069
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "split: KUTE token ids alone for the symbols + the other fields",
+    "context_bytes": 4595,
+    "mean_bytes": {
+     "1": 77.61,
+     "10": 189.28,
+     "100": 928.5,
+     "whole": 141270.0
+    },
+    "bytes_per_event": {
+     "1": 77.61,
+     "10": 18.928,
+     "100": 9.285,
+     "whole": 7.057
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "plain coding, format tables",
+     "10": "plain coding, format tables + zstd -19",
+     "100": "plain coding, format tables + brotli -q 11",
+     "whole": "plain columns, format tables, xz -9e a column"
+    }
+   },
+   {
+    "method": "split: fixed 1-byte codes for the symbols + the other fields",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 77.61,
+     "10": 191.05,
+     "100": 942.02,
+     "whole": 137679.0
+    },
+    "bytes_per_event": {
+     "1": 77.61,
+     "10": 19.105,
+     "100": 9.42,
+     "whole": 6.878
+    }
+   }
+  ],
+  "symbols_only": [
+   {
+    "method": "symbols as text",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 33.47,
+     "10": 336.0,
+     "100": 3350.1,
+     "whole": 673774.0
+    },
+    "bytes_per_event": {
+     "1": 33.47,
+     "10": 33.6,
+     "100": 33.501,
+     "whole": 33.658
+    }
+   },
+   {
+    "method": "symbols as text + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 53.02,
+     "10": 109.48,
+     "100": 328.0,
+     "whole": 27118.0
+    },
+    "bytes_per_event": {
+     "1": 53.02,
+     "10": 10.948,
+     "100": 3.28,
+     "whole": 1.355
+    },
+    "whole_seconds": 0.035
+   },
+   {
+    "method": "symbols as text + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 90.64,
+     "10": 158.96,
+     "100": 383.84,
+     "whole": 19984.0
+    },
+    "bytes_per_event": {
+     "1": 90.64,
+     "10": 15.896,
+     "100": 3.838,
+     "whole": 0.998
+    },
+    "whole_seconds": 0.8305
+   },
+   {
+    "method": "symbols as text + deflate -9, no frame header",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 35.02,
+     "10": 91.48,
+     "100": 310.0,
+     "whole": 27100.0
+    },
+    "bytes_per_event": {
+     "1": 35.02,
+     "10": 9.148,
+     "100": 3.1,
+     "whole": 1.354
+    },
+    "whole_seconds": 0.0288
+   },
+   {
+    "method": "symbols as text + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 42.47,
+     "10": 100.73,
+     "100": 309.4,
+     "whole": 21764.0
+    },
+    "bytes_per_event": {
+     "1": 42.47,
+     "10": 10.073,
+     "100": 3.094,
+     "whole": 1.087
+    },
+    "whole_seconds": 0.979
+   },
+   {
+    "method": "symbols as text + zstd -19, no frame header",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 38.47,
+     "10": 95.73,
+     "100": 304.4,
+     "whole": 21757.0
+    },
+    "bytes_per_event": {
+     "1": 38.47,
+     "10": 9.573,
+     "100": 3.044,
+     "whole": 1.087
+    },
+    "whole_seconds": 0.9892
+   },
+   {
+    "method": "symbols as text + zstd -19 with a trained dictionary",
+    "context_bytes": 771,
+    "mean_bytes": {
+     "1": 23.32,
+     "10": 44.32,
+     "100": 212.96,
+     "whole": 30943.0
+    },
+    "bytes_per_event": {
+     "1": 23.32,
+     "10": 4.432,
+     "100": 2.13,
+     "whole": 1.546
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "symbols as fixed 1-byte codes",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 1.0,
+     "10": 10.0,
+     "100": 100.0,
+     "whole": 20018.0
+    },
+    "bytes_per_event": {
+     "1": 1.0,
+     "10": 1.0,
+     "100": 1.0,
+     "whole": 1.0
+    }
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + gzip -9",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 21.0,
+     "10": 29.77,
+     "100": 111.56,
+     "whole": 12921.0
+    },
+    "bytes_per_event": {
+     "1": 21.0,
+     "10": 2.977,
+     "100": 1.116,
+     "whole": 0.645
+    },
+    "whole_seconds": 0.0018
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + xz -9e",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 60.0,
+     "10": 68.0,
+     "100": 155.52,
+     "whole": 13024.0
+    },
+    "bytes_per_event": {
+     "1": 60.0,
+     "10": 6.8,
+     "100": 1.555,
+     "whole": 0.651
+    },
+    "whole_seconds": 0.0091
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + deflate -9, no frame header",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 3.0,
+     "10": 11.77,
+     "100": 93.56,
+     "whole": 12903.0
+    },
+    "bytes_per_event": {
+     "1": 3.0,
+     "10": 1.177,
+     "100": 0.936,
+     "whole": 0.645
+    },
+    "whole_seconds": 0.0008
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + zstd -19",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 10.0,
+     "10": 19.0,
+     "100": 94.86,
+     "whole": 12611.0
+    },
+    "bytes_per_event": {
+     "1": 10.0,
+     "10": 1.9,
+     "100": 0.949,
+     "whole": 0.63
+    },
+    "whole_seconds": 0.0076
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + zstd -19, no frame header",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 6.0,
+     "10": 15.0,
+     "100": 90.86,
+     "whole": 12606.0
+    },
+    "bytes_per_event": {
+     "1": 6.0,
+     "10": 1.5,
+     "100": 0.909,
+     "whole": 0.63
+    },
+    "whole_seconds": 0.008
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + zstd -19 with a trained dictionary",
+    "context_bytes": 16384,
+    "mean_bytes": {
+     "1": 14.0,
+     "10": 23.0,
+     "100": 98.14,
+     "whole": 12416.0
+    },
+    "bytes_per_event": {
+     "1": 14.0,
+     "10": 2.3,
+     "100": 0.981,
+     "whole": 0.62
+    },
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": 1638400
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "symbols as text + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 34.21,
+     "10": 78.54,
+     "100": 270.26,
+     "whole": 21907.0
+    },
+    "bytes_per_event": {
+     "1": 34.21,
+     "10": 7.854,
+     "100": 2.703,
+     "whole": 1.094
+    },
+    "whole_seconds": 3.1197
+   },
+   {
+    "method": "symbols as fixed 1-byte codes + brotli -q 11",
+    "context_bytes": 0,
+    "mean_bytes": {
+     "1": 5.0,
+     "10": 14.0,
+     "100": 95.76,
+     "whole": 12727.0
+    },
+    "bytes_per_event": {
+     "1": 5.0,
+     "10": 1.4,
+     "100": 0.958,
+     "whole": 0.636
+    },
+    "whole_seconds": 0.0512
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in workflow order: container",
+    "context_bytes": 1999,
+    "mean_bytes": {
+     "1": 234.0,
+     "10": 241.96,
+     "100": 321.44,
+     "whole": 17823.0
+    },
+    "bytes_per_event": {
+     "1": 234.0,
+     "10": 24.196,
+     "100": 3.214,
+     "whole": 0.89
+    },
+    "whole_seconds": 0.1731,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in workflow order: ids alone",
+    "context_bytes": 1999,
+    "mean_bytes": {
+     "1": 1.0,
+     "10": 8.89,
+     "100": 87.44,
+     "whole": 17586.0
+    },
+    "bytes_per_event": {
+     "1": 1.0,
+     "10": 0.889,
+     "100": 0.874,
+     "whole": 0.879
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 18010,
+     "100": 26654,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in workflow order: container",
+    "context_bytes": 5235,
+    "mean_bytes": {
+     "1": 234.0,
+     "10": 241.67,
+     "100": 318.62,
+     "whole": 17222.0
+    },
+    "bytes_per_event": {
+     "1": 234.0,
+     "10": 24.167,
+     "100": 3.186,
+     "whole": 0.86
+    },
+    "whole_seconds": 0.2022,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in workflow order: ids alone",
+    "context_bytes": 5235,
+    "mean_bytes": {
+     "1": 1.0,
+     "10": 8.63,
+     "100": 84.62,
+     "whole": 16985.0
+    },
+    "bytes_per_event": {
+     "1": 1.0,
+     "10": 0.863,
+     "100": 0.846,
+     "whole": 0.848
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 38212,
+     "100": 50826,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in time order: container",
+    "context_bytes": 1930,
+    "mean_bytes": {
+     "1": 230.0,
+     "10": 237.76,
+     "100": 316.88,
+     "whole": 17664.0
+    },
+    "bytes_per_event": {
+     "1": 230.0,
+     "10": 23.776,
+     "100": 3.169,
+     "whole": 0.882
+    },
+    "whole_seconds": 0.1094,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in time order: ids alone",
+    "context_bytes": 1930,
+    "mean_bytes": {
+     "1": 1.0,
+     "10": 8.75,
+     "100": 86.88,
+     "whole": 17431.0
+    },
+    "bytes_per_event": {
+     "1": 1.0,
+     "10": 0.875,
+     "100": 0.869,
+     "whole": 0.871
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 15440,
+     "100": 24126,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in time order: container",
+    "context_bytes": 4595,
+    "mean_bytes": {
+     "1": 230.0,
+     "10": 237.23,
+     "100": 311.1,
+     "whole": 16435.0
+    },
+    "bytes_per_event": {
+     "1": 230.0,
+     "10": 23.723,
+     "100": 3.111,
+     "whole": 0.821
+    },
+    "whole_seconds": 0.2155,
+    "break_even_events": {
+     "1": null,
+     "10": null,
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in time order: ids alone",
+    "context_bytes": 4595,
+    "mean_bytes": {
+     "1": 1.0,
+     "10": 8.23,
+     "100": 81.1,
+     "whole": 16202.0
+    },
+    "bytes_per_event": {
+     "1": 1.0,
+     "10": 0.823,
+     "100": 0.811,
+     "whole": 0.809
+    },
+    "break_even_events": {
+     "1": null,
+     "10": 25961,
+     "100": 33298,
+     "whole": null
+    },
+    "rival_without_context": {
+     "1": "symbols as fixed 1-byte codes",
+     "10": "symbols as fixed 1-byte codes",
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in workflow order: container --compress",
+    "context_bytes": 1999,
+    "mean_bytes": {
+     "100": 332.18,
+     "whole": 12458.0
+    },
+    "bytes_per_event": {
+     "100": 3.322,
+     "whole": 0.622
+    },
+    "break_even_events": {
+     "100": null,
+     "whole": 249875
+    },
+    "rival_without_context": {
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in workflow order: container --compress",
+    "context_bytes": 5235,
+    "mean_bytes": {
+     "100": 369.54,
+     "whole": 15462.0
+    },
+    "bytes_per_event": {
+     "100": 3.695,
+     "whole": 0.772
+    },
+    "break_even_events": {
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 256 trained in time order: container --compress",
+    "context_bytes": 1930,
+    "mean_bytes": {
+     "100": 319.54,
+     "whole": 12215.0
+    },
+    "bytes_per_event": {
+     "100": 3.195,
+     "whole": 0.61
+    },
+    "break_even_events": {
+     "100": null,
+     "whole": 96500
+    },
+    "rival_without_context": {
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 1024 trained in time order: container --compress",
+    "context_bytes": 4595,
+    "mean_bytes": {
+     "100": 357.62,
+     "whole": 14932.0
+    },
+    "bytes_per_event": {
+     "100": 3.576,
+     "whole": 0.746
+    },
+    "break_even_events": {
+     "100": null,
+     "whole": null
+    },
+    "rival_without_context": {
+     "100": "symbols as fixed 1-byte codes + zstd -19",
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in workflow order: container",
+    "context_bytes": 1489,
+    "mean_bytes": {
+     "whole": 18172.0
+    },
+    "bytes_per_event": {
+     "whole": 0.908
+    },
+    "whole_seconds": 0.1558,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in workflow order: ids alone",
+    "context_bytes": 1489,
+    "mean_bytes": {
+     "whole": 17935.0
+    },
+    "bytes_per_event": {
+     "whole": 0.896
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in workflow order: container --compress",
+    "context_bytes": 1489,
+    "mean_bytes": {
+     "whole": 12819.0
+    },
+    "bytes_per_event": {
+     "whole": 0.64
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in workflow order: container",
+    "context_bytes": 3104,
+    "mean_bytes": {
+     "whole": 17433.0
+    },
+    "bytes_per_event": {
+     "whole": 0.871
+    },
+    "whole_seconds": 0.1646,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in workflow order: ids alone",
+    "context_bytes": 3104,
+    "mean_bytes": {
+     "whole": 17196.0
+    },
+    "bytes_per_event": {
+     "whole": 0.859
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in workflow order: container --compress",
+    "context_bytes": 3104,
+    "mean_bytes": {
+     "whole": 15491.0
+    },
+    "bytes_per_event": {
+     "whole": 0.774
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in workflow order: container",
+    "context_bytes": 15343,
+    "mean_bytes": {
+     "whole": 17070.0
+    },
+    "bytes_per_event": {
+     "whole": 0.853
+    },
+    "whole_seconds": 0.2841,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in workflow order: ids alone",
+    "context_bytes": 15343,
+    "mean_bytes": {
+     "whole": 16833.0
+    },
+    "bytes_per_event": {
+     "whole": 0.841
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in workflow order: container --compress",
+    "context_bytes": 15343,
+    "mean_bytes": {
+     "whole": 15470.0
+    },
+    "bytes_per_event": {
+     "whole": 0.773
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in time order: container",
+    "context_bytes": 1468,
+    "mean_bytes": {
+     "whole": 18195.0
+    },
+    "bytes_per_event": {
+     "whole": 0.909
+    },
+    "whole_seconds": 0.1056,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in time order: ids alone",
+    "context_bytes": 1468,
+    "mean_bytes": {
+     "whole": 17962.0
+    },
+    "bytes_per_event": {
+     "whole": 0.897
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 160 trained in time order: container --compress",
+    "context_bytes": 1468,
+    "mean_bytes": {
+     "whole": 12560.0
+    },
+    "bytes_per_event": {
+     "whole": 0.627
+    },
+    "break_even_events": {
+     "whole": 489334
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in time order: container",
+    "context_bytes": 2835,
+    "mean_bytes": {
+     "whole": 17047.0
+    },
+    "bytes_per_event": {
+     "whole": 0.852
+    },
+    "whole_seconds": 0.13,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in time order: ids alone",
+    "context_bytes": 2835,
+    "mean_bytes": {
+     "whole": 16814.0
+    },
+    "bytes_per_event": {
+     "whole": 0.84
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 512 trained in time order: container --compress",
+    "context_bytes": 2835,
+    "mean_bytes": {
+     "whole": 15275.0
+    },
+    "bytes_per_event": {
+     "whole": 0.763
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in time order: container",
+    "context_bytes": 14267,
+    "mean_bytes": {
+     "whole": 15084.0
+    },
+    "bytes_per_event": {
+     "whole": 0.754
+    },
+    "whole_seconds": 0.7389,
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in time order: ids alone",
+    "context_bytes": 14267,
+    "mean_bytes": {
+     "whole": 14852.0
+    },
+    "bytes_per_event": {
+     "whole": 0.742
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   },
+   {
+    "method": "KUTE tokens, vocabulary 4096 trained in time order: container --compress",
+    "context_bytes": 14267,
+    "mean_bytes": {
+     "whole": 14133.0
+    },
+    "bytes_per_event": {
+     "whole": 0.706
+    },
+    "break_even_events": {
+     "whole": null
+    },
+    "rival_without_context": {
+     "whole": "symbols as fixed 1-byte codes + zstd -19"
+    }
+   }
+  ],
+  "symbols_only_whole_regrouped_by_workflow": {
+   "symbols as fixed 1-byte codes": 20018,
+   "symbols as fixed 1-byte codes + gzip -9": 6379,
+   "symbols as fixed 1-byte codes + xz -9e": 5968,
+   "symbols as fixed 1-byte codes + zstd -19": 5988,
+   "symbols as fixed 1-byte codes + brotli -q 11": 5932,
+   "KUTE tokens, vocabulary 160 trained in workflow order: ids alone": 13334,
+   "KUTE tokens, vocabulary 160 trained in workflow order: container --compress": 5960,
+   "KUTE tokens, vocabulary 256 trained in workflow order: ids alone": 10796,
+   "KUTE tokens, vocabulary 256 trained in workflow order: container --compress": 5440,
+   "KUTE tokens, vocabulary 512 trained in workflow order: ids alone": 8328,
+   "KUTE tokens, vocabulary 512 trained in workflow order: container --compress": 5722,
+   "KUTE tokens, vocabulary 1024 trained in workflow order: ids alone": 6585,
+   "KUTE tokens, vocabulary 1024 trained in workflow order: container --compress": 5112,
+   "KUTE tokens, vocabulary 4096 trained in workflow order: ids alone": 5318,
+   "KUTE tokens, vocabulary 4096 trained in workflow order: container --compress": 4554
+  },
+  "ladder": [
+   {
+    "stream": "test",
+    "events": 100,
+    "bytes": {
+     "JSON + gzip -9": 1244,
+     "JSON + xz -9e": 1172,
+     "plain coding, format tables + xz -9e": 628,
+     "JSON + zstd -19": 1133,
+     "plain columns, format tables, zstd -19 a column": 613,
+     "plain columns, format tables, xz -9e a column": 812,
+     "MessagePack, renamed + xz -9e": 792,
+     "JSON + brotli -q 11": 1009,
+     "plain coding, format tables + brotli -q 11": 594,
+     "MessagePack, renamed + brotli -q 11": 693,
+     "KUTE events container (zstd columns)": 2473,
+     "KUTE events container (zstd columns) on the renamed form": 1954
+    }
+   },
+   {
+    "stream": "test",
+    "events": 300,
+    "bytes": {
+     "JSON + gzip -9": 3310,
+     "JSON + xz -9e": 2780,
+     "plain coding, format tables + xz -9e": 1604,
+     "JSON + zstd -19": 2757,
+     "plain columns, format tables, zstd -19 a column": 1629,
+     "plain columns, format tables, xz -9e a column": 1938,
+     "MessagePack, renamed + xz -9e": 2024,
+     "JSON + brotli -q 11": 2552,
+     "plain coding, format tables + brotli -q 11": 1573,
+     "MessagePack, renamed + brotli -q 11": 1873,
+     "KUTE events container (zstd columns)": 3691,
+     "KUTE events container (zstd columns) on the renamed form": 3025
+    }
+   },
+   {
+    "stream": "test",
+    "events": 1000,
+    "bytes": {
+     "JSON + gzip -9": 10601,
+     "JSON + xz -9e": 8300,
+     "plain coding, format tables + xz -9e": 4860,
+     "JSON + zstd -19": 8288,
+     "plain columns, format tables, zstd -19 a column": 4974,
+     "plain columns, format tables, xz -9e a column": 5317,
+     "MessagePack, renamed + xz -9e": 6104,
+     "JSON + brotli -q 11": 7955,
+     "plain coding, format tables + brotli -q 11": 5017,
+     "MessagePack, renamed + brotli -q 11": 5977,
+     "KUTE events container (zstd columns)": 7701,
+     "KUTE events container (zstd columns) on the renamed form": 6637
+    }
+   },
+   {
+    "stream": "test",
+    "events": 3000,
+    "bytes": {
+     "JSON + gzip -9": 31687,
+     "JSON + xz -9e": 23780,
+     "plain coding, format tables + xz -9e": 14004,
+     "JSON + zstd -19": 24368,
+     "plain columns, format tables, zstd -19 a column": 14544,
+     "plain columns, format tables, xz -9e a column": 14724,
+     "MessagePack, renamed + xz -9e": 17376,
+     "JSON + brotli -q 11": 23124,
+     "plain coding, format tables + brotli -q 11": 14714,
+     "MessagePack, renamed + brotli -q 11": 17952,
+     "KUTE events container (zstd columns)": 18852,
+     "KUTE events container (zstd columns) on the renamed form": 16133
+    }
+   },
+   {
+    "stream": "test",
+    "events": 10000,
+    "bytes": {
+     "JSON + gzip -9": 105632,
+     "JSON + xz -9e": 76788,
+     "plain coding, format tables + xz -9e": 45420,
+     "JSON + zstd -19": 80288,
+     "plain columns, format tables, zstd -19 a column": 47885,
+     "plain columns, format tables, xz -9e a column": 46073,
+     "MessagePack, renamed + xz -9e": 55988,
+     "JSON + brotli -q 11": 76584,
+     "plain coding, format tables + brotli -q 11": 48576,
+     "MessagePack, renamed + brotli -q 11": 59637,
+     "KUTE events container (zstd columns)": 57243,
+     "KUTE events container (zstd columns) on the renamed form": 49298
+    }
+   },
+   {
+    "stream": "test",
+    "events": 20018,
+    "bytes": {
+     "JSON + gzip -9": 211710,
+     "JSON + xz -9e": 152508,
+     "plain coding, format tables + xz -9e": 91212,
+     "JSON + zstd -19": 160120,
+     "plain columns, format tables, zstd -19 a column": 95011,
+     "plain columns, format tables, xz -9e a column": 89485,
+     "MessagePack, renamed + xz -9e": 110912,
+     "JSON + brotli -q 11": 152928,
+     "plain coding, format tables + brotli -q 11": 97442,
+     "MessagePack, renamed + brotli -q 11": 119305,
+     "KUTE events container (zstd columns)": 111053,
+     "KUTE events container (zstd columns) on the renamed form": 95769
+    }
+   },
+   {
+    "stream": "train",
+    "events": 200040,
+    "bytes": {
+     "JSON + gzip -9": 2115524,
+     "plain coding, format tables + xz -9e": 911332,
+     "JSON + zstd -19": 1582098,
+     "plain columns, format tables, zstd -19 a column": 948941,
+     "plain columns, format tables, xz -9e a column": 853475,
+     "MessagePack, renamed + xz -9e": 1102340,
+     "plain coding, format tables + brotli -q 11": 979026,
+     "MessagePack, renamed + brotli -q 11": 1190451,
+     "KUTE events container (zstd columns)": 1072322,
+     "KUTE events container (zstd columns) on the renamed form": 932197
+    }
+   }
+  ],
+  "names_not_seen_in_training": {
+   "events_in_whole": 0,
+   "symbols": [],
+   "kute_escaped": {
+    "1": 0,
+    "10": 0,
+    "100": 0,
+    "whole": 0
+   },
+   "note": "token sizes include these names carried as text; fixed codes cover every symbol the format allows and need no such fallback"
+  },
+  "events_container_round_trips": {
+   "containers checked": 251,
+   "containers exact": 251
+  },
+  "rewritings_exact": {
+   "renaming": true,
+   "plain coding, tables from training": true,
+   "plain coding, format tables": true,
+   "plain columns, format tables, zstd -19 a column": true,
+   "plain columns, format tables, xz -9e a column": true
+  },
+  "split_round_trip_exact_on_whole": true,
+  "peak_memory_bytes": {
+   "kute events pack, zstd": 32075776,
+   "kute events pack, zlib": 23531520
+  },
+  "plain_dictionary_bytes": 4574
+ },
+ "name": {
+  "planted": {
+   "motifs_present_in_train": [
+    "answered",
+    "asked_queued",
+    "blocked_stopped",
+    "came_back",
+    "cancelled",
+    "dismissed",
+    "flap",
+    "lost",
+    "pause_resume",
+    "retry",
+    "start"
+   ],
+   "motif_counts": {
+    "start": 23064,
+    "asked_queued": 5114,
+    "retry": 4938,
+    "pause_resume": 2013,
+    "answered": 2366,
+    "blocked_stopped": 735,
+    "came_back": 1762,
+    "cancelled": 1554,
+    "lost": 118,
+    "flap": 186,
+    "dismissed": 3338,
+    "blocked_failed": 0
+   },
+   "agrees_with_truth_file": true,
+   "pairs_of_thing_and_motif_seen_5_times_or_more": 108
+  },
+  "vocabularies": {
+   "workflow order, 160": {
+    "runs": 40,
+    "kinds": {
+     "found: contains a planted motif": 11,
+     "other: a real run inside one workflow that was not planted by name": 27,
+     "found: is a planted motif": 2
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 10,
+    "planted_pairs_found_exactly": 2,
+    "planted_pairs_exactly_in_first_n": 2,
+    "motifs_found": [
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: asked_queued (520)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: cancelled (161)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "art: retry (439)",
+     "development: answered (337)",
+     "development: asked_queued (1068)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: cancelled (265)",
+     "development: dismissed (685)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "experimental: answered (97)",
+     "experimental: asked_queued (328)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "experimental: retry (673)",
+     "experimental: start (1516)",
+     "fashion: answered (126)",
+     "fashion: asked_queued (349)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "fashion: retry (277)",
+     "investing: answered (314)"
+    ],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2841,
+      "inside_one_workflow": 2841,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 2440,
+      "inside_one_workflow": 2440,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1915,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1707,
+      "inside_one_workflow": 3324,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1572,
+      "inside_one_workflow": 1572,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 1468,
+      "inside_one_workflow": 1468,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running"
+      ],
+      "count": 1453,
+      "inside_one_workflow": 1453,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1336,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1245,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "portals",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1239,
+      "inside_one_workflow": 1795,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 1228,
+      "inside_one_workflow": 4756,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 1203,
+      "inside_one_workflow": 1203,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1175,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1099,
+      "inside_one_workflow": 2536,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1099,
+      "inside_one_workflow": 2302,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ],
+    "tokens": 160,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 1
+   },
+   "workflow order, 256": {
+    "runs": 136,
+    "kinds": {
+     "found: contains a planted motif": 61,
+     "other: a real run inside one workflow that was not planted by name": 56,
+     "found: is a planted motif": 18,
+     "false: spans two workflows": 1
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 31,
+    "planted_pairs_found_exactly": 18,
+    "planted_pairs_exactly_in_first_n": 15,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "came_back",
+     "dismissed",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "blocked_stopped",
+     "cancelled",
+     "flap",
+     "lost"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: cancelled (161)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: retry (439)",
+     "development: blocked_stopped (99)",
+     "development: cancelled (265)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "experimental: retry (673)",
+     "fashion: answered (126)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "fashion: retry (277)",
+     "investing: blocked_stopped (31)",
+     "investing: cancelled (100)",
+     "investing: dismissed (213)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "investing: pause_resume (98)",
+     "investing: retry (254)",
+     "learning: answered (190)",
+     "learning: blocked_stopped (61)",
+     "learning: came_back (114)",
+     "learning: cancelled (139)"
+    ],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2057,
+      "inside_one_workflow": 2841,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1572,
+      "inside_one_workflow": 1572,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 1203,
+      "inside_one_workflow": 1203,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 913,
+      "inside_one_workflow": 913,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 796,
+      "inside_one_workflow": 796,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 780,
+      "inside_one_workflow": 780,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 716,
+      "inside_one_workflow": 716,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending",
+       "running",
+       "succeeded"
+      ],
+      "count": 586,
+      "inside_one_workflow": 586,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "failed",
+       "pending"
+      ],
+      "count": 568,
+      "inside_one_workflow": 1449,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 540,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 535,
+      "inside_one_workflow": 1632,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "blocked",
+       "running",
+       "succeeded"
+      ],
+      "count": 535,
+      "inside_one_workflow": 535,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "answered"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 531,
+      "inside_one_workflow": 1586,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "pending"
+      ],
+      "count": 520,
+      "inside_one_workflow": 520,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "asked_queued"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 486,
+      "inside_one_workflow": 1468,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ],
+    "tokens": 256,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 4
+   },
+   "workflow order, 512": {
+    "runs": 392,
+    "kinds": {
+     "found: contains a planted motif": 250,
+     "other: a real run inside one workflow that was not planted by name": 94,
+     "false: spans two workflows": 11,
+     "found: is a planted motif": 37
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 77,
+    "planted_pairs_found_exactly": 37,
+    "planted_pairs_exactly_in_first_n": 7,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "flap",
+     "lost"
+    ],
+    "pairs_missed": [
+     "art: came_back (137)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "fashion: cancelled (103)",
+     "fashion: flap (10)",
+     "fashion: retry (277)",
+     "investing: blocked_stopped (31)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "learning: cancelled (139)",
+     "learning: flap (18)",
+     "learning: lost (9)",
+     "portals: blocked_stopped (28)",
+     "portals: cancelled (69)",
+     "portals: dismissed (201)",
+     "portals: flap (52)",
+     "portals: lost (29)",
+     "research: blocked_stopped (71)",
+     "research: flap (16)",
+     "research: lost (9)",
+     "shopping: flap (16)",
+     "socials: flap (16)",
+     "socials: lost (13)"
+    ],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1543,
+      "inside_one_workflow": 2841,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1041,
+      "inside_one_workflow": 1572,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 878,
+      "inside_one_workflow": 1203,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 709,
+      "inside_one_workflow": 913,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 643,
+      "inside_one_workflow": 796,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 621,
+      "inside_one_workflow": 780,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "blocked",
+       "running",
+       "succeeded"
+      ],
+      "count": 469,
+      "inside_one_workflow": 535,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "answered"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded",
+       "idle"
+      ],
+      "count": 376,
+      "inside_one_workflow": 376,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "dismissed"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "pending",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 369,
+      "inside_one_workflow": 421,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "asked_queued"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 348,
+      "inside_one_workflow": 407,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "portals",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 325,
+      "inside_one_workflow": 325,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 323,
+      "inside_one_workflow": 370,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 305,
+      "inside_one_workflow": 305,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 297,
+      "inside_one_workflow": 344,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 295,
+      "inside_one_workflow": 295,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ],
+    "tokens": 512,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 27
+   },
+   "workflow order, 1024": {
+    "runs": 904,
+    "kinds": {
+     "found: contains a planted motif": 650,
+     "false: spans two workflows": 94,
+     "other: a real run inside one workflow that was not planted by name": 112,
+     "found: is a planted motif": 48
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 97,
+    "planted_pairs_found_exactly": 48,
+    "planted_pairs_exactly_in_first_n": 1,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [],
+    "pairs_missed": [
+     "art: flap (8)",
+     "experimental: flap (12)",
+     "fashion: flap (10)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "learning: flap (18)",
+     "learning: lost (9)",
+     "research: flap (16)",
+     "research: lost (9)",
+     "shopping: flap (16)",
+     "socials: flap (16)"
+    ],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 828,
+      "inside_one_workflow": 2841,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 695,
+      "inside_one_workflow": 1572,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 583,
+      "inside_one_workflow": 1203,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 486,
+      "inside_one_workflow": 913,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 453,
+      "inside_one_workflow": 796,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 436,
+      "inside_one_workflow": 780,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "blocked",
+       "running",
+       "succeeded"
+      ],
+      "count": 318,
+      "inside_one_workflow": 535,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "answered"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded",
+       "idle"
+      ],
+      "count": 306,
+      "inside_one_workflow": 376,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "dismissed"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 303,
+      "inside_one_workflow": 370,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "pending",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 291,
+      "inside_one_workflow": 421,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "asked_queued"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 282,
+      "inside_one_workflow": 407,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 264,
+      "inside_one_workflow": 331,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 254,
+      "inside_one_workflow": 322,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "portals",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 252,
+      "inside_one_workflow": 325,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 247,
+      "inside_one_workflow": 337,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ],
+    "tokens": 1024,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 77
+   },
+   "workflow order, 4096": {
+    "runs": 3976,
+    "kinds": {
+     "found: contains a planted motif": 1765,
+     "false: spans two workflows": 1982,
+     "other: a real run inside one workflow that was not planted by name": 168,
+     "found: is a planted motif": 61
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 108,
+    "planted_pairs_found_exactly": 59,
+    "planted_pairs_exactly_in_first_n": 0,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [],
+    "pairs_missed": [],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 202,
+      "inside_one_workflow": 2841,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 173,
+      "inside_one_workflow": 1572,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 152,
+      "inside_one_workflow": 796,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "succeeded"
+      ],
+      "count": 150,
+      "inside_one_workflow": 1203,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 128,
+      "inside_one_workflow": 913,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 127,
+      "inside_one_workflow": 780,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "blocked",
+       "running",
+       "succeeded"
+      ],
+      "count": 127,
+      "inside_one_workflow": 535,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "answered"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "succeeded",
+       "idle"
+      ],
+      "count": 123,
+      "inside_one_workflow": 376,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "dismissed"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 122,
+      "inside_one_workflow": 295,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 117,
+      "inside_one_workflow": 370,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "pending",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 116,
+      "inside_one_workflow": 421,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "asked_queued"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 116,
+      "inside_one_workflow": 298,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "failed",
+       "pending",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 111,
+      "inside_one_workflow": 230,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start",
+       "retry"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 110,
+      "inside_one_workflow": 407,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 110,
+      "inside_one_workflow": 262,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ],
+    "tokens": 4096,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 561
+   },
+   "time order, 160": {
+    "runs": 40,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 21,
+     "found: is a planted motif": 11,
+     "false: spans two workflows": 7,
+     "found: contains a planted motif": 1
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 11,
+    "planted_pairs_found_exactly": 11,
+    "planted_pairs_exactly_in_first_n": 11,
+    "motifs_found": [
+     "asked_queued",
+     "start"
+    ],
+    "motifs_missed": [
+     "answered",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume",
+     "retry"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: asked_queued (520)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: cancelled (161)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "art: retry (439)",
+     "development: answered (337)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: cancelled (265)",
+     "development: dismissed (685)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "development: retry (1449)",
+     "experimental: answered (97)",
+     "experimental: asked_queued (328)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "experimental: retry (673)",
+     "fashion: answered (126)",
+     "fashion: asked_queued (349)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "fashion: retry (277)",
+     "investing: answered (314)",
+     "investing: asked_queued (315)"
+    ],
+    "top": [
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 2810,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 2797,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 2118,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1844,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1704,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1662,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1480,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1406,
+      "inside_one_workflow": 2793,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1391,
+      "inside_one_workflow": 2538,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1348,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1262,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "learning+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1220,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1134,
+      "inside_one_workflow": 1848,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1127,
+      "inside_one_workflow": 2988,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 1049,
+      "inside_one_workflow": 6763,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ],
+    "tokens": 160,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 0
+   },
+   "time order, 256": {
+    "runs": 136,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 57,
+     "found: is a planted motif": 21,
+     "false: spans two workflows": 38,
+     "found: contains a planted motif": 20
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 21,
+    "planted_pairs_found_exactly": 21,
+    "planted_pairs_exactly_in_first_n": 21,
+    "motifs_found": [
+     "asked_queued",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "answered",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: cancelled (161)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "art: retry (439)",
+     "development: answered (337)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: cancelled (265)",
+     "development: dismissed (685)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "experimental: retry (673)",
+     "fashion: answered (126)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "fashion: retry (277)",
+     "investing: answered (314)",
+     "investing: blocked_stopped (31)",
+     "investing: came_back (223)",
+     "investing: cancelled (100)",
+     "investing: dismissed (213)",
+     "investing: flap (10)"
+    ],
+    "top": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 2219,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1662,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1421,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 1295,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1241,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1127,
+      "inside_one_workflow": 2988,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1064,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1055,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1036,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 956,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 861,
+      "inside_one_workflow": 2538,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 853,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 850,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 807,
+      "inside_one_workflow": 6763,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 798,
+      "inside_one_workflow": 2282,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ],
+    "tokens": 256,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 0
+   },
+   "time order, 512": {
+    "runs": 392,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 102,
+     "found: is a planted motif": 26,
+     "false: spans two workflows": 213,
+     "found: contains a planted motif": 51
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 27,
+    "planted_pairs_found_exactly": 26,
+    "planted_pairs_exactly_in_first_n": 21,
+    "motifs_found": [
+     "asked_queued",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "answered",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: cancelled (161)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "development: answered (337)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: cancelled (265)",
+     "development: dismissed (685)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "fashion: answered (126)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "investing: answered (314)",
+     "investing: blocked_stopped (31)",
+     "investing: came_back (223)",
+     "investing: cancelled (100)",
+     "investing: dismissed (213)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "investing: pause_resume (98)",
+     "investing: retry (254)"
+    ],
+    "top": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1521,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1480,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1127,
+      "inside_one_workflow": 2988,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 912,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 908,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 870,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 798,
+      "inside_one_workflow": 2282,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 794,
+      "inside_one_workflow": 2337,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 791,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 744,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 738,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 724,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 704,
+      "inside_one_workflow": 2538,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 691,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 612,
+      "inside_one_workflow": 6763,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ],
+    "tokens": 512,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 0
+   },
+   "time order, 1024": {
+    "runs": 904,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 145,
+     "found: is a planted motif": 32,
+     "false: spans two workflows": 630,
+     "found: contains a planted motif": 97
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 33,
+    "planted_pairs_found_exactly": 32,
+    "planted_pairs_exactly_in_first_n": 21,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "cancelled",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "blocked_stopped",
+     "came_back",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume"
+    ],
+    "pairs_missed": [
+     "art: answered (157)",
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "development: answered (337)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: dismissed (685)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "fashion: answered (126)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: cancelled (103)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "investing: answered (314)",
+     "investing: blocked_stopped (31)",
+     "investing: came_back (223)",
+     "investing: cancelled (100)",
+     "investing: dismissed (213)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "investing: pause_resume (98)",
+     "learning: answered (190)",
+     "learning: blocked_stopped (61)",
+     "learning: came_back (114)"
+    ],
+    "top": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 1058,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 1030,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 906,
+      "inside_one_workflow": 2988,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 725,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 708,
+      "inside_one_workflow": 2337,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 706,
+      "inside_one_workflow": 2282,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 694,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 669,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 619,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 587,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 564,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 528,
+      "inside_one_workflow": 2538,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 525,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "pending"
+      ],
+      "count": 499,
+      "inside_one_workflow": 1068,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "asked_queued"
+      ]
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 485,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ],
+    "tokens": 1024,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 0
+   },
+   "time order, 4096": {
+    "runs": 3976,
+    "kinds": {
+     "found: is a planted motif": 40,
+     "other: a real run inside one workflow that was not planted by name": 259,
+     "false: spans two workflows": 3410,
+     "found: contains a planted motif": 267
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 44,
+    "planted_pairs_found_exactly": 40,
+    "planted_pairs_exactly_in_first_n": 22,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "cancelled",
+     "dismissed",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "blocked_stopped",
+     "came_back",
+     "flap",
+     "lost",
+     "pause_resume"
+    ],
+    "pairs_missed": [
+     "art: blocked_stopped (67)",
+     "art: came_back (137)",
+     "art: dismissed (339)",
+     "art: flap (8)",
+     "art: lost (12)",
+     "art: pause_resume (284)",
+     "development: blocked_stopped (99)",
+     "development: came_back (275)",
+     "development: flap (28)",
+     "development: lost (17)",
+     "development: pause_resume (343)",
+     "experimental: answered (97)",
+     "experimental: blocked_stopped (45)",
+     "experimental: came_back (79)",
+     "experimental: cancelled (65)",
+     "experimental: dismissed (198)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "experimental: pause_resume (101)",
+     "fashion: answered (126)",
+     "fashion: blocked_stopped (55)",
+     "fashion: came_back (107)",
+     "fashion: dismissed (260)",
+     "fashion: flap (10)",
+     "fashion: pause_resume (130)",
+     "investing: answered (314)",
+     "investing: blocked_stopped (31)",
+     "investing: came_back (223)",
+     "investing: dismissed (213)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "investing: pause_resume (98)",
+     "learning: answered (190)",
+     "learning: blocked_stopped (61)",
+     "learning: came_back (114)",
+     "learning: dismissed (330)",
+     "learning: flap (18)",
+     "learning: lost (9)",
+     "learning: pause_resume (169)",
+     "portals: answered (116)"
+    ],
+    "top": [
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 457,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 443,
+      "inside_one_workflow": 2988,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 399,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 378,
+      "inside_one_workflow": 2337,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 375,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 359,
+      "inside_one_workflow": 2282,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 341,
+      "inside_one_workflow": 2448,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 332,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 320,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 311,
+      "inside_one_workflow": 2538,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 302,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 293,
+      "inside_one_workflow": 1848,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development+research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 286,
+      "inside_one_workflow": 0,
+      "kind": "false: spans two workflows",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 277,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 276,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ],
+    "tokens": 4096,
+    "count_is": "times the token is used when the training stream is encoded with this vocabulary",
+    "never_used": 0
+   }
+  },
+  "discover": {
+   "runs": 2345,
+   "kinds": {
+    "other: a real run inside one workflow that was not planted by name": 325,
+    "found: is a planted motif": 50,
+    "found: contains a planted motif": 1970
+   },
+   "planted_pairs": 108,
+   "planted_pairs_found": 108,
+   "planted_pairs_found_exactly": 50,
+   "planted_pairs_exactly_in_first_n": 11,
+   "motifs_found": [
+    "answered",
+    "asked_queued",
+    "blocked_stopped",
+    "came_back",
+    "cancelled",
+    "dismissed",
+    "flap",
+    "lost",
+    "pause_resume",
+    "retry",
+    "start"
+   ],
+   "motifs_missed": [],
+   "pairs_missed": [],
+   "top": [
+    {
+     "thing": "research",
+     "shapes": [
+      "running",
+      "running"
+     ],
+     "count": 20484,
+     "inside_one_workflow": 11427,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "research",
+     "shapes": [
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 15996,
+     "inside_one_workflow": 6763,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "development",
+     "shapes": [
+      "running",
+      "running"
+     ],
+     "count": 12303,
+     "inside_one_workflow": 6739,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "research",
+     "shapes": [
+      "running",
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 11898,
+     "inside_one_workflow": 4756,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "learning",
+     "shapes": [
+      "running",
+      "running"
+     ],
+     "count": 11837,
+     "inside_one_workflow": 6204,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "art",
+     "shapes": [
+      "running",
+      "running"
+     ],
+     "count": 8603,
+     "inside_one_workflow": 5297,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "learning",
+     "shapes": [
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 8443,
+     "inside_one_workflow": 3090,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "research",
+     "shapes": [
+      "running",
+      "running",
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 8160,
+     "inside_one_workflow": 2925,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "experimental",
+     "shapes": [
+      "running",
+      "running"
+     ],
+     "count": 7298,
+     "inside_one_workflow": 4272,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "development",
+     "shapes": [
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 5564,
+     "inside_one_workflow": 5564,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "art",
+     "shapes": [
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 5383,
+     "inside_one_workflow": 2752,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "learning",
+     "shapes": [
+      "running",
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 5353,
+     "inside_one_workflow": 2810,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "research",
+     "shapes": [
+      "running",
+      "running",
+      "running",
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 5235,
+     "inside_one_workflow": 2183,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "development",
+     "shapes": [
+      "running",
+      "succeeded"
+     ],
+     "count": 5226,
+     "inside_one_workflow": 5226,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    },
+    {
+     "thing": "experimental",
+     "shapes": [
+      "running",
+      "running",
+      "running"
+     ],
+     "count": 5162,
+     "inside_one_workflow": 2327,
+     "kind": "other: a real run inside one workflow that was not planted by name",
+     "motifs": []
+    }
+   ],
+   "count_is": "support: occurrences in the training stream",
+   "seconds": 3.58,
+   "peak_memory_bytes": 62443520,
+   "settings": "--group-field workflow --window 0 --top 5000, other settings default. Two settings tried: --top 500 came first and cut the list off at 500 patterns on the full corpus (63 of 108 planted pairs found)",
+   "shuffled_control": {
+    "patterns": 5000,
+    "coverage": 0.9688062387522496
+   },
+   "coverage": 0.9836982603479304,
+   "order_is": "the order kute discover lists them in"
+  },
+  "plain_counts": {
+   "every run of 2 or 3 events seen 5 times or more": {
+    "runs": 594,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 300,
+     "found: is a planted motif": 108,
+     "found: contains a planted motif": 186
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 108,
+    "planted_pairs_found_exactly": 108,
+    "planted_pairs_exactly_in_first_n": 22,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [],
+    "pairs_missed": [],
+    "top": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20484,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15996,
+      "inside_one_workflow": 6763,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12303,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11837,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8603,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8443,
+      "inside_one_workflow": 3090,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7298,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5564,
+      "inside_one_workflow": 5564,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5383,
+      "inside_one_workflow": 2752,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 5226,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5162,
+      "inside_one_workflow": 2327,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 4887,
+      "inside_one_workflow": 4887,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 4656,
+      "inside_one_workflow": 4656,
+      "kind": "found: is a planted motif",
+      "motifs": [
+       "start"
+      ]
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 4067,
+      "inside_one_workflow": 2793,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running"
+      ],
+      "count": 4036,
+      "inside_one_workflow": 4036,
+      "kind": "found: contains a planted motif",
+      "motifs": [
+       "start"
+      ]
+     }
+    ]
+   },
+   "the 2345 most common runs of 2 to 8 events": {
+    "runs": 2345,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 540,
+     "found: is a planted motif": 93,
+     "found: contains a planted motif": 1712
+    },
+    "planted_pairs": 108,
+    "planted_pairs_found": 93,
+    "planted_pairs_found_exactly": 93,
+    "planted_pairs_exactly_in_first_n": 11,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "blocked_stopped",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "flap",
+     "lost",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [],
+    "pairs_missed": [
+     "art: flap (8)",
+     "art: lost (12)",
+     "development: lost (17)",
+     "experimental: flap (12)",
+     "experimental: lost (13)",
+     "fashion: flap (10)",
+     "investing: flap (10)",
+     "investing: lost (8)",
+     "learning: flap (18)",
+     "learning: lost (9)",
+     "research: flap (16)",
+     "research: lost (9)",
+     "shopping: flap (16)",
+     "socials: flap (16)",
+     "socials: lost (13)"
+    ],
+    "top": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20484,
+      "inside_one_workflow": 11427,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15996,
+      "inside_one_workflow": 6763,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12303,
+      "inside_one_workflow": 6739,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11898,
+      "inside_one_workflow": 4756,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11837,
+      "inside_one_workflow": 6204,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8603,
+      "inside_one_workflow": 5297,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8443,
+      "inside_one_workflow": 3090,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8160,
+      "inside_one_workflow": 2925,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7298,
+      "inside_one_workflow": 4272,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5564,
+      "inside_one_workflow": 5564,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5383,
+      "inside_one_workflow": 2752,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5353,
+      "inside_one_workflow": 2810,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5235,
+      "inside_one_workflow": 2183,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 5226,
+      "inside_one_workflow": 5226,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5162,
+      "inside_one_workflow": 2327,
+      "kind": "other: a real run inside one workflow that was not planted by name",
+      "motifs": []
+     }
+    ]
+   },
+   "note": "counted inside workflows, so no run can span two; ordered by count. The second row takes as many runs as kute discover listed"
+  }
+ },
+ "predict": {
+  "next_event": {
+   "held_out": "test.jsonl: workflows and sessions that are not in train.jsonl",
+   "kute_predict": {
+    "frequency": {
+     "top1_accuracy": 0.1183,
+     "bits_per_event": 5.2771,
+     "calibration_error": 0.0086
+    },
+    "previous": {
+     "top1_accuracy": 0.6551,
+     "bits_per_event": 1.4332,
+     "calibration_error": 0.0025
+    },
+    "context": {
+     "top1_accuracy": 0.6979,
+     "bits_per_event": 1.2507,
+     "calibration_error": 0.0048
+    }
+   },
+   "kute_context_over_previous_bits": {
+    "bits_per_event": 0.18247198633467177,
+    "interval_95_over_entities_at_this_cut": [
+     0.17599874120814443,
+     0.1901248503089615
+    ],
+    "range_over_windows": [
+     0.17033874829992487,
+     0.19430862363871426
+    ]
+   },
+   "python_tables": {
+    "most common event": {
+     "top1_accuracy": 0.1183,
+     "bits_per_event_add_one": 5.2771
+    },
+    "first-order table": {
+     "top1_accuracy": 0.6551,
+     "bits_per_event_add_one": 1.5,
+     "top1_on_first_events": 0.1987,
+     "top1_on_later_events": 0.7349
+    },
+    "table of up to three past events": {
+     "top1_accuracy": 0.698
+    },
+    "events": 20018,
+    "first_events": 2980
+   },
+   "kute_run": {
+    "seconds": 2.31,
+    "peak_memory_bytes": 36052992,
+    "held_out_events_wanted": 20018,
+    "held_out_events_got": 20019
+   },
+   "alphabet": 120
+  },
+  "drift_by_prediction": {
+   "rule": "set before the drift stream was read: a window is flagged when its context bits per event exceed the control's highest window by more than the control's own spread",
+   "streams": {
+    "everything that changed": {
+     "control_windows_context_bits": [
+      1.2486,
+      1.2421,
+      1.2479,
+      1.2643
+     ],
+     "threshold_bits": 1.2864,
+     "windows": [
+      {
+       "side": "before",
+       "events": 5000,
+       "context_bits": 1.2535,
+       "previous_bits": 1.4515,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 5001,
+       "context_bits": 1.2637,
+       "previous_bits": 1.4333,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 5001,
+       "context_bits": 1.2612,
+       "previous_bits": 1.4383,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 5001,
+       "context_bits": 1.2463,
+       "previous_bits": 1.4361,
+       "flagged": false
+      },
+      {
+       "side": "across",
+       "events": 5000,
+       "context_bits": 3.8628,
+       "previous_bits": 3.9525,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 5001,
+       "context_bits": 3.704,
+       "previous_bits": 3.7586,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 5001,
+       "context_bits": 5.5367,
+       "previous_bits": 5.6016,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 5001,
+       "context_bits": 5.7001,
+       "previous_bits": 5.7139,
+       "flagged": true
+      }
+     ],
+     "flagged_before": "0 of 4",
+     "flagged_after": "4 of 4",
+     "noticed": true,
+     "false_alarm": false,
+     "unseen_symbol_events": 2517,
+     "run": {
+      "seconds": 3.85,
+      "peak_memory_bytes": 36765696,
+      "held_out_events_wanted": 40005,
+      "held_out_events_got": 40006
+     },
+     "python_first_order_top1": {
+      "before": 0.6522,
+      "after": 0.5688
+     }
+    },
+    "without the new things": {
+     "control_windows_context_bits": [
+      1.2486,
+      1.2421,
+      1.2479,
+      1.2643
+     ],
+     "threshold_bits": 1.2864,
+     "windows": [
+      {
+       "side": "before",
+       "events": 4686,
+       "context_bits": 1.2487,
+       "previous_bits": 1.4461,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4686,
+       "context_bits": 1.252,
+       "previous_bits": 1.4276,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4686,
+       "context_bits": 1.2648,
+       "previous_bits": 1.447,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4686,
+       "context_bits": 1.2555,
+       "previous_bits": 1.4314,
+       "flagged": false
+      },
+      {
+       "side": "across",
+       "events": 4686,
+       "context_bits": 1.3427,
+       "previous_bits": 1.4842,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 4686,
+       "context_bits": 1.5462,
+       "previous_bits": 1.5877,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 4686,
+       "context_bits": 1.476,
+       "previous_bits": 1.5548,
+       "flagged": true
+      },
+      {
+       "side": "after",
+       "events": 4687,
+       "context_bits": 1.5567,
+       "previous_bits": 1.5855,
+       "flagged": true
+      }
+     ],
+     "flagged_before": "0 of 4",
+     "flagged_after": "4 of 4",
+     "noticed": true,
+     "false_alarm": false,
+     "unseen_symbol_events": 0,
+     "run": {
+      "seconds": 3.05,
+      "peak_memory_bytes": 36626432,
+      "held_out_events_wanted": 37488,
+      "held_out_events_got": 37489
+     },
+     "python_first_order_top1": {
+      "before": 0.6522,
+      "after": 0.6508
+     }
+    },
+    "without the new things and the new order": {
+     "control_windows_context_bits": [
+      1.2486,
+      1.2421,
+      1.2479,
+      1.2643
+     ],
+     "threshold_bits": 1.2864,
+     "windows": [
+      {
+       "side": "before",
+       "events": 4591,
+       "context_bits": 1.2433,
+       "previous_bits": 1.4417,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4592,
+       "context_bits": 1.2596,
+       "previous_bits": 1.4315,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4591,
+       "context_bits": 1.2597,
+       "previous_bits": 1.4433,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 4592,
+       "context_bits": 1.2651,
+       "previous_bits": 1.4407,
+       "flagged": false
+      },
+      {
+       "side": "across",
+       "events": 4592,
+       "context_bits": 1.2047,
+       "previous_bits": 1.4051,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 4591,
+       "context_bits": 1.2185,
+       "previous_bits": 1.4145,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 4592,
+       "context_bits": 1.2003,
+       "previous_bits": 1.4052,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 4592,
+       "context_bits": 1.1924,
+       "previous_bits": 1.3881,
+       "flagged": false
+      }
+     ],
+     "flagged_before": "0 of 4",
+     "flagged_after": "0 of 4",
+     "noticed": false,
+     "false_alarm": false,
+     "unseen_symbol_events": 0,
+     "run": {
+      "seconds": 3.02,
+      "peak_memory_bytes": 36298752,
+      "held_out_events_wanted": 36733,
+      "held_out_events_got": 36733
+     },
+     "python_first_order_top1": {
+      "before": 0.6522,
+      "after": 0.6632
+     }
+    },
+    "timing only (also without development, in both halves)": {
+     "control_windows_context_bits": [
+      1.3141,
+      1.3108,
+      1.3168,
+      1.3238
+     ],
+     "threshold_bits": 1.3368,
+     "windows": [
+      {
+       "side": "before",
+       "events": 3532,
+       "context_bits": 1.3211,
+       "previous_bits": 1.4514,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 3532,
+       "context_bits": 1.3323,
+       "previous_bits": 1.4466,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 3532,
+       "context_bits": 1.3338,
+       "previous_bits": 1.4597,
+       "flagged": false
+      },
+      {
+       "side": "before",
+       "events": 3533,
+       "context_bits": 1.3285,
+       "previous_bits": 1.4461,
+       "flagged": false
+      },
+      {
+       "side": "across",
+       "events": 3532,
+       "context_bits": 1.3267,
+       "previous_bits": 1.4481,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 3532,
+       "context_bits": 1.3074,
+       "previous_bits": 1.4342,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 3532,
+       "context_bits": 1.3055,
+       "previous_bits": 1.4361,
+       "flagged": false
+      },
+      {
+       "side": "after",
+       "events": 3533,
+       "context_bits": 1.295,
+       "previous_bits": 1.4204,
+       "flagged": false
+      }
+     ],
+     "flagged_before": "0 of 4",
+     "flagged_after": "0 of 4",
+     "noticed": false,
+     "false_alarm": false,
+     "unseen_symbol_events": 0,
+     "run": {
+      "seconds": 2.09,
+      "peak_memory_bytes": 36265984,
+      "held_out_events_wanted": 28257,
+      "held_out_events_got": 28258
+     },
+     "python_first_order_top1": {
+      "before": 0.6294,
+      "after": 0.632
+     }
+    }
+   }
+  },
+  "drift_by_appearance": {
+   "settings": "--group-field workflow --pane 29584296 (a ninth of the drift stream's length), other settings default",
+   "settings_tried": "two: the default of 100 patterns a report came first; the list was full in every window, so what entered and left it was mostly churn at the cut-off. --max-patterns 100000 is the second",
+   "note": "the first window of a run has nothing to be compared with and is left out of the counts. `appeared` is what kute live reports, against the window before; first seen is worked out in this script, against every earlier window",
+   "runs": {
+    "100 patterns a report (the default)": {
+     "drift_windows": [
+      {
+       "start": 0,
+       "end": 29584296,
+       "side": "before",
+       "events": 7434,
+       "patterns": 100,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 100,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 0
+      },
+      {
+       "start": 29584296,
+       "end": 59168592,
+       "side": "before",
+       "events": 9341,
+       "patterns": 100,
+       "appeared": 4,
+       "appeared_planted": 0,
+       "first_seen": 4,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 4
+      },
+      {
+       "start": 59168592,
+       "end": 88752888,
+       "side": "before",
+       "events": 3100,
+       "patterns": 100,
+       "appeared": 13,
+       "appeared_planted": 0,
+       "first_seen": 12,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 13
+      },
+      {
+       "start": 88752888,
+       "end": 118337184,
+       "side": "before",
+       "events": 150,
+       "patterns": 12,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 88
+      },
+      {
+       "start": 118337184,
+       "end": 147921480,
+       "side": "across",
+       "events": 7766,
+       "patterns": 100,
+       "appeared": 88,
+       "appeared_planted": 11,
+       "first_seen": 15,
+       "first_seen_planted": 11,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 0
+      },
+      {
+       "start": 147921480,
+       "end": 177505776,
+       "side": "after",
+       "events": 8689,
+       "patterns": 100,
+       "appeared": 15,
+       "appeared_planted": 8,
+       "first_seen": 8,
+       "first_seen_planted": 8,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 15
+      },
+      {
+       "start": 177505776,
+       "end": 207090072,
+       "side": "after",
+       "events": 3327,
+       "patterns": 100,
+       "appeared": 16,
+       "appeared_planted": 3,
+       "first_seen": 5,
+       "first_seen_planted": 3,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 16
+      },
+      {
+       "start": 207090072,
+       "end": 236674368,
+       "side": "after",
+       "events": 159,
+       "patterns": 14,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 86
+      },
+      {
+       "start": 236674368,
+       "end": 266258664,
+       "side": "after",
+       "events": 39,
+       "patterns": 0,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 14
+      }
+     ],
+     "control_windows": [
+      {
+       "start": 0,
+       "end": 29584296,
+       "side": "before",
+       "events": 8367,
+       "patterns": 100,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 100,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 0
+      },
+      {
+       "start": 29584296,
+       "end": 59168592,
+       "side": "before",
+       "events": 8292,
+       "patterns": 100,
+       "appeared": 8,
+       "appeared_planted": 0,
+       "first_seen": 8,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 8
+      },
+      {
+       "start": 59168592,
+       "end": 88752888,
+       "side": "before",
+       "events": 3211,
+       "patterns": 100,
+       "appeared": 15,
+       "appeared_planted": 0,
+       "first_seen": 8,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 15
+      },
+      {
+       "start": 88752888,
+       "end": 118337184,
+       "side": "before",
+       "events": 125,
+       "patterns": 9,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 91
+      },
+      {
+       "start": 118337184,
+       "end": 147921480,
+       "side": "before",
+       "events": 23,
+       "patterns": 0,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 9
+      }
+     ],
+     "seconds": 0.16,
+     "kute_appeared": {
+      "before_the_change": 17,
+      "after_the_change": 119,
+      "after_the_change_planted": 22,
+      "control": 23
+     },
+     "first_seen_in_the_run": {
+      "before_the_change": 16,
+      "after_the_change": 28,
+      "after_the_change_planted": 22,
+      "after_the_change_blocked_then_failed": 0,
+      "control": 16
+     }
+    },
+    "every pattern (--max-patterns 100000)": {
+     "drift_windows": [
+      {
+       "start": 0,
+       "end": 29584296,
+       "side": "before",
+       "events": 7434,
+       "patterns": 418,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 418,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 0
+      },
+      {
+       "start": 29584296,
+       "end": 59168592,
+       "side": "before",
+       "events": 9341,
+       "patterns": 518,
+       "appeared": 167,
+       "appeared_planted": 0,
+       "first_seen": 167,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 67
+      },
+      {
+       "start": 59168592,
+       "end": 88752888,
+       "side": "before",
+       "events": 3100,
+       "patterns": 235,
+       "appeared": 10,
+       "appeared_planted": 0,
+       "first_seen": 6,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 293
+      },
+      {
+       "start": 88752888,
+       "end": 118337184,
+       "side": "before",
+       "events": 150,
+       "patterns": 12,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 223
+      },
+      {
+       "start": 118337184,
+       "end": 147921480,
+       "side": "across",
+       "events": 7766,
+       "patterns": 432,
+       "appeared": 420,
+       "appeared_planted": 56,
+       "first_seen": 75,
+       "first_seen_planted": 56,
+       "first_seen_blocked_then_failed": 8,
+       "vanished": 0
+      },
+      {
+       "start": 147921480,
+       "end": 177505776,
+       "side": "after",
+       "events": 8689,
+       "patterns": 503,
+       "appeared": 133,
+       "appeared_planted": 41,
+       "first_seen": 69,
+       "first_seen_planted": 41,
+       "first_seen_blocked_then_failed": 8,
+       "vanished": 62
+      },
+      {
+       "start": 177505776,
+       "end": 207090072,
+       "side": "after",
+       "events": 3327,
+       "patterns": 258,
+       "appeared": 17,
+       "appeared_planted": 2,
+       "first_seen": 1,
+       "first_seen_planted": 1,
+       "first_seen_blocked_then_failed": 1,
+       "vanished": 262
+      },
+      {
+       "start": 207090072,
+       "end": 236674368,
+       "side": "after",
+       "events": 159,
+       "patterns": 14,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 244
+      },
+      {
+       "start": 236674368,
+       "end": 266258664,
+       "side": "after",
+       "events": 39,
+       "patterns": 0,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 14
+      }
+     ],
+     "control_windows": [
+      {
+       "start": 0,
+       "end": 29584296,
+       "side": "before",
+       "events": 8367,
+       "patterns": 447,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 447,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 0
+      },
+      {
+       "start": 29584296,
+       "end": 59168592,
+       "side": "before",
+       "events": 8292,
+       "patterns": 462,
+       "appeared": 97,
+       "appeared_planted": 0,
+       "first_seen": 97,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 82
+      },
+      {
+       "start": 59168592,
+       "end": 88752888,
+       "side": "before",
+       "events": 3211,
+       "patterns": 243,
+       "appeared": 23,
+       "appeared_planted": 0,
+       "first_seen": 14,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 242
+      },
+      {
+       "start": 88752888,
+       "end": 118337184,
+       "side": "before",
+       "events": 125,
+       "patterns": 9,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 234
+      },
+      {
+       "start": 118337184,
+       "end": 147921480,
+       "side": "before",
+       "events": 23,
+       "patterns": 0,
+       "appeared": 0,
+       "appeared_planted": 0,
+       "first_seen": 0,
+       "first_seen_planted": 0,
+       "first_seen_blocked_then_failed": 0,
+       "vanished": 9
+      }
+     ],
+     "seconds": 0.16,
+     "kute_appeared": {
+      "before_the_change": 177,
+      "after_the_change": 570,
+      "after_the_change_planted": 99,
+      "control": 120
+     },
+     "first_seen_in_the_run": {
+      "before_the_change": 173,
+      "after_the_change": 145,
+      "after_the_change_planted": 98,
+      "after_the_change_blocked_then_failed": 17,
+      "control": 111
+     }
+    }
+   }
+  },
+  "drift_in_timing": {
+   "what": "median time from the first to the last event of each recurring run, second period over first; runs on development are left out because its mix of workflows also changed",
+   "rule": "set before reading: noticed when the middle ratio is 1.5 or more in the drift stream and between 0.8 and 1.25 in the control",
+   "drift": {
+    "patterns_compared": 146,
+    "median_ratio_of_medians": 1.872,
+    "share_with_ratio_1.5_or_more": 0.767
+   },
+   "control": {
+    "patterns_compared": 142,
+    "median_ratio_of_medians": 0.994,
+    "share_with_ratio_1.5_or_more": 0.0
+   },
+   "how": "kute discover has no way to compare two periods; this script reads two reports and divides",
+   "noticed": true
+  },
+  "change": {
+   "line": 20050,
+   "t": 119569729,
+   "kinds": [
+    "rate: sc.sigil.development fails and retries far more often",
+    "order: on every thing, most workflows that wait for a person now time out: blocked is followed by failed, which never happened before",
+    "new_symbols: two sigils and five agents not seen before start work",
+    "timing: every running step takes twice as long. Only the times show it: the symbols are the same"
+   ]
+  }
+ },
+ "stable": {
+  "held_out_state": "unknown",
+  "v1": {
+   "tokens": 512,
+   "digest": "sha256:f05ba82a391781d5cc9e70c5a1b4f8a13ce208ca7db060f6350f644a6f377486",
+   "test_vectors": 1,
+   "file_bytes": 114243
+  },
+  "new_symbols": {
+   "count": 32,
+   "new_state": 10,
+   "new_things": [
+    "sc.sigil.hardware",
+    "sc.sigil.web3"
+   ]
+  },
+  "old_events": {
+   "workflows": 2969,
+   "events": 19964,
+   "test_workflows_left_out_for_a_name_0.1.0_lacks": 11
+  },
+  "growth": {
+   "v2": {
+    "tokens": 544,
+    "digest": "sha256:bd98c4309691ce88103cddd1a5fb7b4b2bf0ae9238522f181cb6cf435d5ec2da",
+    "parent": "sha256:f05ba82a391781d5cc9e70c5a1b4f8a13ce208ca7db060f6350f644a6f377486",
+    "added": 32,
+    "warnings": []
+   },
+   "v3": {
+    "tokens": 554,
+    "digest": "sha256:39b12c86f4b38b5a22660cc1288448a5b80506c6397b74bfa9d85c9adcdb4a6d",
+    "parent": "sha256:bd98c4309691ce88103cddd1a5fb7b4b2bf0ae9238522f181cb6cf435d5ec2da",
+    "added_runs": 10,
+    "warnings": []
+   },
+   "old_ids_that_moved": {
+    "2": 0,
+    "3": 0
+   },
+   "kute_compare_v1_v3": {
+    "a_tokens": 512,
+    "b_tokens": 554,
+    "shared_with_same_id": 512,
+    "only_in_a": 0,
+    "only_in_b": 42
+   },
+   "old_events_encode_to_the_same_ids": {
+    "v2": true,
+    "v3": true
+   },
+   "old_events_tokens": {
+    "1": 4370,
+    "2": 4370,
+    "3": 4370
+   }
+  },
+  "added_runs": {
+   "places_in_the_changed_stream": 144,
+   "tokens_saved": 1,
+   "the_pair_alone_is_one_token": true
+  },
+  "new_events": {
+   "v1_strict": {
+    "refused": true,
+    "says": "kute: unknown symbol \"sc.sigil.development.state.unknown\": it is not in the vocabulary and this vocabulary has no lossless fallback for it"
+   },
+   "v1_escape": {
+    "tokens": 29858,
+    "bytes": 38607,
+    "escaped": 31,
+    "decodes_exactly": true
+   },
+   "v2": {
+    "tokens": 29858,
+    "bytes": 37522,
+    "escaped": 0,
+    "decodes_exactly": true
+   },
+   "v3": {
+    "tokens": 29857,
+    "bytes": 37522,
+    "escaped": 0,
+    "decodes_exactly": true
+   },
+   "new_agents": "a31 to a35 appear in the drift stream and change no vocabulary: the agent is not part of the symbol. They live in the events container, which learns nothing."
+  },
+  "validate": {
+   "vectors": 1,
+   "passed": 1,
+   "failures": 0,
+   "digest": "sha256:f05ba82a391781d5cc9e70c5a1b4f8a13ce208ca7db060f6350f644a6f377486",
+   "compact_form_bytes": 3160,
+   "compact_form_same_digest": true,
+   "text_form_again_same_bytes": true
+  },
+  "signing": {
+   "digest_unchanged_by_signing": true,
+   "signature_adds_bytes": 267,
+   "verifies_with_the_signer's_key": true,
+   "compact_form_still_verifies": true,
+   "refused_with_another_key": true,
+   "unsigned_file_refused": true,
+   "signature_moved_to_another_vocabulary_refused": true,
+   "altered_signed_file_refused_by_verify": {
+    "refused": true,
+    "says": "kute: integrity check failed: recorded digest sha256:bd98c4309691ce88103cddd1a5fb7b4b2bf0ae9238522f181cb6cf435d5ec2da does not match content digest sha256:64700fa14246b7f80dfe551db97870328b8cdb03242aa10b9e54891b1a5441f8"
+   },
+   "altered_signed_file_refused_by_validate": {
+    "refused": true,
+    "says": "kute: integrity check failed: recorded digest sha256:bd98c4309691ce88103cddd1a5fb7b4b2bf0ae9238522f181cb6cf435d5ec2da does not match content digest sha256:64700fa14246b7f80dfe551db97870328b8cdb03242aa10b9e54891b1a5441f8"
+   },
+   "keys_deleted": true
+  },
+  "refusals": [
+   {
+    "reader": "kute decode",
+    "input": "not a container at all",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: missing KUTE magic"
+   },
+   {
+    "reader": "kute decode",
+    "input": "wrong first bytes",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: missing KUTE magic"
+   },
+   {
+    "reader": "kute decode",
+    "input": "cut short",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: declared token count exceeds the data present"
+   },
+   {
+    "reader": "kute decode",
+    "input": "bytes added at the end",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: token count does not match the header"
+   },
+   {
+    "reader": "kute decode",
+    "input": "a token id the vocabulary does not have",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: unknown token id 127999939"
+   },
+   {
+    "reader": "kute decode",
+    "input": "larger than the reader was told to allow (--max-units)",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: limit exceeded: the sequence decodes to 19964 units; the budget is 9982"
+   },
+   {
+    "reader": "kute decode",
+    "input": "made with an earlier version of the vocabulary",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: vocabulary mismatch: sequence was encoded with example:ui:events 0.1.0 but the loaded vocabulary is example:ui:events 0.2.0"
+   },
+   {
+    "reader": "kute decode",
+    "input": "made with other content under the same name, version and size",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: vocabulary mismatch: same id and version but different content: sequence has sha256:f05ba82a391781d5cc9e70c5a1b4f8a13ce208ca7db060f6350f644a6f377486, vocabulary has sha256:3e31301c5ccb2d0b8a2b95efb68fc63c28de374dca976f06c4934bdbe33b2c"
+   },
+   {
+    "reader": "kute decode",
+    "input": "the same, with the digest in the header rewritten to the reader's",
+    "refused": false,
+    "wrote_output": true,
+    "says": "",
+    "input_bytes": 8231,
+    "output_bytes": 839525,
+    "output_is_the_original_events": false
+   },
+   {
+    "reader": "kute decode",
+    "input": "compressed container cut short",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: compressed ids: incomplete deflate stream"
+   },
+   {
+    "reader": "kute decode",
+    "input": "compressed container with one byte changed",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: invalid input: not a valid .kute token sequence: token count does not match the header"
+   },
+   {
+    "reader": "kute decode",
+    "input": "plain container with one id changed to another valid id",
+    "refused": false,
+    "wrote_output": true,
+    "says": "",
+    "input_bytes": 8231,
+    "output_bytes": 911488,
+    "output_is_the_original_events": false
+   },
+   {
+    "reader": "kute decode",
+    "input": "compressed container of 363 bytes that claims 50,000 tokens, with --max-units",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: limit exceeded: the sequence decodes to 700000 units; the budget is 199640"
+   },
+   {
+    "reader": "kute decode",
+    "input": "the same 363 bytes, no limit given (the default)",
+    "refused": false,
+    "wrote_output": true,
+    "says": "",
+    "input_bytes": 363,
+    "output_bytes": 31700000
+   },
+   {
+    "reader": "kute events unpack",
+    "input": "not a container at all",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: integrity check failed: event container: not an event container"
+   },
+   {
+    "reader": "kute events unpack",
+    "input": "cut short",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: integrity check failed: event container: column f:reason runs past the end"
+   },
+   {
+    "reader": "kute events unpack",
+    "input": "one byte changed in a column",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: integrity check failed: event container: column f:reason: Data corruption detected"
+   },
+   {
+    "reader": "kute events unpack",
+    "input": "bytes added at the end",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: integrity check failed: event container: bytes after the last column"
+   },
+   {
+    "reader": "kute events unpack",
+    "input": "larger than the reader was told to allow (--max-bytes)",
+    "refused": true,
+    "wrote_output": false,
+    "says": "kute: limit exceeded: the container unpacks to 50366 bytes; the limit is 1000"
+   }
+  ],
+  "damage_sweep": {
+   "message": "40 events; the lowest bit of a byte is changed, one byte at a time; cuts at 8 evenly spread lengths",
+   "plain token container, every id byte": {
+    "file_bytes": 241,
+    "one bit changed": {
+     "accepted, OTHER OUTPUT": 14,
+     "refused": 2
+    },
+    "cut short": {
+     "refused": 8
+    }
+   },
+   "plain token container, every fifth header byte": {
+    "file_bytes": 241,
+    "one bit changed": {
+     "accepted, output unchanged": 5,
+     "refused": 40
+    },
+    "cut short": {
+     "refused": 8
+    }
+   },
+   "compressed token container, every body byte": {
+    "file_bytes": 266,
+    "one bit changed": {
+     "refused": 28
+    },
+    "cut short": {
+     "refused": 8
+    }
+   },
+   "events container, 64 bytes evenly spread": {
+    "file_bytes": 1971,
+    "one bit changed": {
+     "refused": 64
+    },
+    "cut short": {
+     "refused": 8
+    }
+   }
+  },
+  "shadow": {
+   "v2, horizon 1": {
+    "decision": "approve",
+    "reasons": [],
+    "parent_bytes": 35079,
+    "candidate_bytes": 23865,
+    "parent_escaped": 323,
+    "candidate_escaped": 0,
+    "candidate_file_bytes": 3454,
+    "break_even_horizon": 0.30800784733369,
+    "token_ratio": 1.0,
+    "net_improvement": 0.22121497192052225
+   },
+   "v2, horizon 100": {
+    "decision": "approve",
+    "reasons": [],
+    "parent_bytes": 35079,
+    "candidate_bytes": 23865,
+    "parent_escaped": 323,
+    "candidate_escaped": 0,
+    "candidate_file_bytes": 3454,
+    "break_even_horizon": 0.30800784733369,
+    "token_ratio": 1.0,
+    "net_improvement": 0.31869380541064457
+   },
+   "v3, horizon 1": {
+    "decision": "approve",
+    "reasons": [],
+    "parent_bytes": 35079,
+    "candidate_bytes": 23865,
+    "parent_escaped": 323,
+    "candidate_escaped": 0,
+    "candidate_file_bytes": 3428,
+    "break_even_horizon": 0.30568931692527196,
+    "token_ratio": 1.0,
+    "net_improvement": 0.22195615610479205
+   },
+   "v3, horizon 100": {
+    "decision": "approve",
+    "reasons": [],
+    "parent_bytes": 35079,
+    "candidate_bytes": 23865,
+    "parent_escaped": 323,
+    "candidate_escaped": 0,
+    "candidate_file_bytes": 3428,
+    "break_even_horizon": 0.30568931692527196,
+    "token_ratio": 1.0,
+    "net_improvement": 0.31870121725248723
+   },
+   "inputs": "the changed half of the drift stream in 20 parts, event names only, each one message; --unknown escape; the candidate in its compact form"
+  }
+ },
+ "kute_commands_run": 2601,
+ "seconds": 839.4
+}

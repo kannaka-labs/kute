@@ -405,7 +405,11 @@ impl Peer {
         let held = self.hold(digest)?;
         let sequence = self.engine.encode_raw_open(held.tokenizer.as_ref(), raw, policy)?;
         let expected = sha256_hex(&self.engine.decode_raw(held.tokenizer.as_ref(), &sequence)?);
-        Ok((Message::EncodedMessage { id, container: sequence.to_bytes_compressed()? }, expected))
+        // Format 2, which a protocol 2 peer of any release reads. The
+        // checked formats (3 and 4) would be refused by KUTE 0.10 and
+        // earlier. What arrives is checked here by the receipt: the other
+        // side answers with the SHA-256 of what it decoded.
+        Ok((Message::EncodedMessage { id, container: sequence.to_bytes_compressed_unchecked()? }, expected))
     }
 
     /// Apply an evolution step to a held vocabulary and hold the result.
@@ -613,7 +617,7 @@ impl Peer {
                 self.usable(&sequence.vocabulary_digest)?;
                 self.usable(&to_digest)?;
                 let translated = self.translate(&sequence, &to_digest)?;
-                Ok(vec![Message::EncodedMessage { id, container: translated.to_bytes_compressed()? }])
+                Ok(vec![Message::EncodedMessage { id, container: translated.to_bytes_compressed_unchecked()? }])
             }
             Message::EncodedMessage { id, container } => {
                 // A repeat of a delivered message gets its receipt again and
@@ -865,7 +869,7 @@ impl<T: Transport> Session<T> {
     pub fn translate(&mut self, sequence: &TokenSequence, to_digest: &str) -> Result<TokenSequence> {
         let id = self.next_id;
         self.next_id += 1;
-        let ask = Message::Translate { id, container: sequence.to_bytes_compressed()?, to_digest: to_digest.to_string() };
+        let ask = Message::Translate { id, container: sequence.to_bytes_compressed_unchecked()?, to_digest: to_digest.to_string() };
         match self.ask(&ask)? {
             Message::EncodedMessage { id: got, container } if got == id => {
                 let translated = TokenSequence::from_bytes(&container)?;

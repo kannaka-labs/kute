@@ -1,4 +1,4 @@
-use kute_events::{header, pack, unpack, Kind, Layout, TimeOrder};
+use kute_events::{header, pack, unpack, Kind, Layout, TimeOrder, Codec};
 
 fn layout() -> Layout {
     Layout { symbol_field: "event".into(), time_field: Some("t".into()), group_field: Some("id".into()) }
@@ -165,7 +165,7 @@ fn forged(events: u64, canonical: &[u8], columns: &[(&str, Kind, &[u8])]) -> Vec
         let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
         encoder.write_all(raw).unwrap();
         let stored = encoder.finish().unwrap();
-        described.push(kute_events::Column { name: name.to_string(), kind: *kind, codec: kute_events::Codec::Zlib, raw: raw.len() as u64, stored: stored.len() as u64 });
+        described.push(kute_events::Column { name: name.to_string(), kind: *kind, text: None, codec: kute_events::Codec::Zlib, raw: raw.len() as u64, stored: stored.len() as u64 });
         body.extend(stored);
     }
     let header = kute_events::Header {
@@ -295,4 +295,214 @@ fn both_codecs_give_the_same_records_and_an_unknown_one_is_refused() {
     assert!(unpack(&relabel(&zstd, &with_zstd, "\"zstd\"", "\"lzma\""), LIMIT).is_err());
     assert!(unpack(&relabel(&zstd, &with_zstd, "\"zstd\"", "\"zlib\""), LIMIT).is_err());
     assert!(unpack(&relabel(&zlib, &with_zlib, "\"zlib\"", "\"zstd\""), LIMIT).is_err());
+}
+
+/// The flag is true only when `unpack` gives the source back byte for
+/// byte. Each row is a source of canonical records with something around
+/// them that `unpack` does not keep.
+#[test]
+fn byte_exact_is_false_whenever_the_bytes_differ() {
+    let a = "{\"event\":\"x\",\"id\":\"a\",\"t\":1}\n";
+    let b = "{\"event\":\"y\",\"id\":\"a\",\"t\":2}\n";
+    let exact = [String::new(), a.to_string(), format!("{a}{b}")];
+    let not_exact = [
+        format!("{a}\n{b}"),          // an empty line between two records
+        format!("\n{a}{b}"),          // one before the first
+        format!("{a}{b}\n"),          // one after the last
+        format!("{a}\n\n\n{b}"),      // several
+        "\n".to_string(),             // nothing but an empty line
+        format!("{a}\n{}", b.trim_end()), // an empty line, and no last line break: the same length as canonical
+        format!("{a}  \n{b}"),        // a line of spaces
+        format!("{a}{}", b.trim_end()), // no last line break
+        format!("{}\r\n{b}", a.trim_end()), // a Windows line end
+    ];
+    for (sources, want) in [(&exact[..], true), (&not_exact[..], false)] {
+        for source in sources {
+            let (container, report) = pack(source.as_bytes(), &layout()).unwrap();
+            let back = unpack(&container, LIMIT).unwrap();
+            assert_eq!(back == source.as_bytes(), want, "{source:?}");
+            assert_eq!(report.header.byte_exact, want, "{source:?}: the header says byte_exact is {}", report.header.byte_exact);
+            assert_eq!(header(&container).unwrap().0.byte_exact, want, "{source:?}");
+        }
+    }
+}
+
+fn rebuilt(container: &[u8], change: impl Fn(String) -> String) -> Vec<u8> {
+    let (h, start) = header(container).unwrap();
+    let text = change(serde_json::to_string(&h).unwrap());
+    let mut out = kute_events::MAGIC.to_vec();
+    out.extend((text.len() as u32).to_le_bytes());
+    out.extend(text.as_bytes());
+    out.extend(&container[start..]);
+    out
+}
+
+fn id_events(count: u32) -> String {
+    // Ids handed out in order, several entities open at once, as a log of
+    // sessions and workflows has them.
+    let mut source = String::new();
+    for i in 0..count {
+        let workflow = 33_000 + i / 5 + (i * 7 % 3);
+        source.push_str(&format!("{{\"agent\":\"a{:02}\",\"event\":\"e{}\",\"id\":\"w{workflow:07}\",\"n\":{},\"session\":\"s{:06}\",\"t\":{}}}\n", workflow % 40, i % 4, i % 9, 6000 + workflow / 3, i * 1000 + (i * i) % 977));
+    }
+    source
+}
+
+/// Names that are one text followed by a number are stored as numbers,
+/// the header says so, and the same bytes come back.
+#[test]
+fn ids_that_end_in_numbers_are_stored_as_numbers_and_come_back_exactly() {
+    let source = id_events(2000);
+    let (container, report) = pack(source.as_bytes(), &layout()).unwrap();
+    assert_eq!(unpack(&container, LIMIT).unwrap(), source.as_bytes());
+    assert_eq!(report.header.format, 2);
+    let column = |name: &str| report.header.columns.iter().find(|c| c.name == name).unwrap().clone();
+    let entities = column("@entities");
+    assert!(matches!(entities.kind, Kind::Delta | Kind::Whole));
+    assert_eq!(entities.text, Some(kute_events::Affix { prefix: "w".into(), width: 7 }));
+    assert_eq!(column("f:session").text, Some(kute_events::Affix { prefix: "s".into(), width: 6 }));
+    assert_eq!(column("f:agent").text, Some(kute_events::Affix { prefix: "a".into(), width: 2 }));
+    assert_eq!(column("f:n").text, None);
+
+    // What KUTE 0.10 reads: format 1, nothing new in it, larger, the same records.
+    let options = kute_events::PackOptions { old_format: true, ..Default::default() };
+    let (old, old_report) = kute_events::pack_options(source.as_bytes(), &layout(), options).unwrap();
+    assert_eq!(old_report.header.format, 1);
+    assert!(old_report.header.columns.iter().all(|c| c.text.is_none() && c.kind != Kind::Whole));
+    assert_eq!(old_report.header.columns.iter().find(|c| c.name == "@entity").unwrap().kind, Kind::Varint);
+    assert_eq!(unpack(&old, LIMIT).unwrap(), source.as_bytes());
+    assert_eq!(old_report.header.sha256, report.header.sha256);
+    assert!(container.len() < old.len(), "{} against {}", container.len(), old.len());
+}
+
+/// Every way a column of names can fail to be "one text and a number
+/// that can be written back" leaves it as text, and all of them, and the
+/// ones that do qualify, come back exactly.
+#[test]
+fn names_are_numbers_only_when_they_can_be_written_back() {
+    let plain = Layout { symbol_field: "event".into(), time_field: None, group_field: None };
+    let pack_values = |value: &dyn Fn(u32) -> String| {
+        let source: String = (0..600u32).map(|i| format!("{{\"event\":\"e\",\"v\":{}}}\n", value(i))).collect();
+        let (container, report) = pack(source.as_bytes(), &plain).unwrap();
+        assert_eq!(unpack(&container, LIMIT).unwrap(), source.as_bytes());
+        report.header.columns.iter().find(|c| c.name == "f:v").unwrap().clone()
+    };
+    // Numbers without padding, of several widths.
+    assert_eq!(pack_values(&|i| format!("\"n{}\"", i * 3)).text, Some(kute_events::Affix { prefix: "n".into(), width: 0 }));
+    // A text of several characters, not all ASCII, before the number.
+    assert_eq!(pack_values(&|i| format!("\"job é-{:05}\"", i * 3)).text, Some(kute_events::Affix { prefix: "job é-".into(), width: 5 }));
+    // Nothing before the number.
+    assert_eq!(pack_values(&|i| format!("\"{:04}\"", i)).text, Some(kute_events::Affix { prefix: String::new(), width: 4 }));
+    let stays_text: [&dyn Fn(u32) -> String; 10] = [
+        &|i| if i % 2 == 0 { format!("\"n{:02}\"", i % 50) } else { format!("\"n{}\"", 100 + i) }, // padded and of two widths
+        &|i| format!("\"{}{}\"", if i % 2 == 0 { "a" } else { "b" }, i),                           // two texts
+        &|i| format!("\"n\\\\{}\"", i),                                                             // a backslash in the text
+        &|i| format!("\"n\u{7f}{:04}\"", i),                                                       // DEL in the text: JSON leaves it as it is
+        &|i| format!("\"n\u{85}{:04}\"", i),                                                       // a C1 control character, the same
+        &|i| format!("\"\u{9f}{}\"", i),                                                           // nothing but one before the number
+        &|i| format!("\"n{}x\"", i),                                                                // no number at the end
+        &|i| format!("\"n{}\"", 1_000_000_000_000_000_000u64 + u64::from(i)),                      // nineteen digits
+        &|i| if i == 599 { "\"n\"".to_string() } else { format!("\"n{i}\"") },                     // one without a number
+        &|i| if i == 599 { "7".to_string() } else { format!("\"n{i}\"") },                         // one that is not a string
+    ];
+    for (n, value) in stays_text.iter().enumerate() {
+        let column = pack_values(*value);
+        assert_eq!((column.kind, column.text), (Kind::Json, None), "case {n}");
+    }
+    // Whole numbers that do not grow are stored each by itself.
+    assert_eq!(
+        pack_values(&|i| {
+            let mut x = i + 1;
+            for _ in 0..3 {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+            }
+            (x % 50).to_string()
+        })
+        .kind,
+        Kind::Whole
+    );
+    // Entities that are plain numbers, and ones that are names of two
+    // kinds, and names with a control character JSON does not escape:
+    // whatever `pack` returns, `unpack` reads.
+    let grouped = Layout { symbol_field: "event".into(), time_field: None, group_field: Some("id".into()) };
+    let ids: [(&dyn Fn(u32) -> String, bool); 5] = [
+        (&|i| (i / 3 + 5000).to_string(), true),
+        (&|i| format!("\"w{}\"", i / 3), true),
+        (&|i| if i % 2 == 0 { format!("\"w{i}\"") } else { i.to_string() }, false),
+        (&|i| format!("\"a\u{7f}{:04}\"", i / 3), false),
+        (&|i| format!("\"a\u{85}{:04}\"", i / 3), false),
+    ];
+    for (n, (id, as_numbers)) in ids.iter().enumerate() {
+        let source: String = (0..900u32).map(|i| format!("{{\"event\":\"e\",\"id\":{}}}\n", id(i))).collect();
+        let (container, report) = pack(source.as_bytes(), &grouped).unwrap();
+        assert_eq!(unpack(&container, LIMIT).unwrap(), source.as_bytes(), "case {n}");
+        assert!(report.header.byte_exact, "case {n}");
+        let entities = report.header.columns.iter().find(|c| c.name == "@entities").unwrap();
+        assert_eq!(entities.kind != Kind::Json, *as_numbers, "case {n}");
+    }
+}
+
+/// A header that claims what its format does not have, or a prefix that
+/// could not be written back, is refused; a changed prefix or width gives
+/// other records and is caught by the digest.
+#[test]
+fn a_changed_description_of_a_number_column_is_refused() {
+    let source = id_events(500);
+    let (container, report) = pack(source.as_bytes(), &layout()).unwrap();
+    assert_eq!(report.header.format, 2);
+    let changes: [(&str, &str); 6] = [
+        ("\"format\":2", "\"format\":1"),
+        ("\"format\":2", "\"format\":3"),
+        ("\"prefix\":\"w\"", "\"prefix\":\"x\""),
+        ("\"prefix\":\"w\"", "\"prefix\":\"w\\\"\""),
+        ("\"width\":7", "\"width\":8"),
+        ("\"width\":7", "\"width\":19"),
+    ];
+    for (from, to) in changes {
+        let changed = rebuilt(&container, |text| {
+            assert!(text.contains(from), "{from}");
+            text.replacen(from, to, 1)
+        });
+        assert!(unpack(&changed, LIMIT).is_err(), "{from} to {to}");
+    }
+    // A prefix on a column of text.
+    let changed = rebuilt(&container, |text| text.replacen("\"name\":\"@names\",\"kind\":\"json\"", "\"name\":\"@names\",\"kind\":\"json\",\"text\":{\"prefix\":\"a\",\"width\":1}", 1));
+    assert!(unpack(&changed, LIMIT).unwrap_err().to_string().contains("holds no numbers"));
+}
+
+/// Containers written by the KUTE 0.10.0 release itself (`kute events
+/// pack --symbol-field state --time-field t --group-field workflow`, with
+/// `--codec zlib` and with the default), kept as files. They are read to
+/// the records they were packed from, and `old_format` still writes the
+/// same bytes: "format 1 is still read" and "`--old-format` is what 0.10
+/// wrote" are checked against what 0.10 made, not against this build.
+///
+/// The bytes of a column come from the compression library. If a later
+/// version of zlib or Zstandard packs differently, the byte-for-byte
+/// half of this test changes with it and the reading half must not.
+#[test]
+fn containers_written_by_kute_0_10_are_read_and_old_format_still_writes_them() {
+    let source: &[u8] = include_bytes!("fixtures/events.jsonl");
+    let layout = Layout { symbol_field: "state".into(), time_field: Some("t".into()), group_field: Some("workflow".into()) };
+    #[cfg_attr(not(feature = "zstd"), allow(unused_mut))]
+    let mut recorded: Vec<(Codec, &[u8])> = vec![(Codec::Zlib, include_bytes!("fixtures/events-0.10.0-zlib.kev"))];
+    #[cfg(feature = "zstd")]
+    recorded.push((Codec::Zstd, include_bytes!("fixtures/events-0.10.0-zstd.kev")));
+    for (codec, container) in recorded {
+        let (header, _) = kute_events::header(container).unwrap();
+        assert_eq!((header.format, header.events, header.byte_exact), (1, 240, true), "{codec:?}");
+        assert!(header.columns.iter().all(|c| c.codec == codec && c.text.is_none() && c.kind != Kind::Whole), "{codec:?}");
+        assert_eq!(unpack(container, source.len() as u64).unwrap(), source, "{codec:?}");
+        let (again, report) = kute_events::pack_options(source, &layout, kute_events::PackOptions { codec, old_format: true }).unwrap();
+        assert_eq!(report.header, header, "{codec:?}: the header 0.10 wrote");
+        assert_eq!(again, container, "{codec:?}: the bytes 0.10 wrote");
+        // Without `old_format` the same records make a format 2 container,
+        // which 0.10 does not read, and which is smaller.
+        let (new, report) = kute_events::pack_with(source, &layout, codec).unwrap();
+        assert_eq!(report.header.format, 2, "{codec:?}");
+        assert!(new.len() < container.len(), "{codec:?}: {} against {}", new.len(), container.len());
+        assert_eq!(unpack(&new, source.len() as u64).unwrap(), source, "{codec:?}");
+    }
 }

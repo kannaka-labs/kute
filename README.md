@@ -115,6 +115,10 @@ Added in v0.3:
 * `kute events pack|unpack|inspect`: complete event records (entity, time
   and every other field) kept exactly and stored by column. See
   `docs/events.md`.
+* `kute events stream pack|append|unpack|inspect`: the same records as
+  small messages, the header once and then frames with a count and a
+  checksum. A frame is read only after every frame before it. See
+  `docs/events-stream.md`.
 * An experiment on layered vocabularies with local ids, which found no
   reason to add them: `docs/layered.md`.
 * A first measurement of composed token representations (sum, rotated
@@ -328,6 +332,19 @@ sequences by county against 56 when the disasters trade places in
 time, 25 of them still there after 2010, the two strongest being one
 storm declared twice. Its README says why a weaker control (24) was
 the wrong bar, and what a second reading by state finds.
+
+`examples/ui-events` gives KUTE four jobs on made-up interface events
+with the truth written down: pack them, name the workflows that recur,
+predict the next event and notice a planted change, and keep a
+vocabulary stable while it grows. On 20,018 events the events container
+holds every record exactly in 111,053 bytes: 27 to 48% smaller than the
+same JSON under gzip, zstd, Brotli or xz, level with renamed MessagePack
+under xz, and 24% larger than a fifty-line hand-written coding that
+stores times as differences. On a few hundred events it loses to
+compressed JSON, and a one-event message is 1,208 bytes where its JSON
+is 127. Its README lists every baseline, the wins, the losses, what
+moved across three seeds and two sizes, and fifteen things KUTE could
+not do.
 
 `examples/log-archive` is a separate application built on the published
 Python package: it archives a public 70 MB server log with an exact round

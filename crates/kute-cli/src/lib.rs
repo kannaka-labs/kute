@@ -40,9 +40,16 @@ enum Command {
         /// Where to write the .kute container. Without it, token ids are printed as JSON.
         #[arg(long)]
         output: Option<PathBuf>,
-        /// Write the compressed container (format 2) instead of plain varint ids.
+        /// Write the compressed container (format 4) instead of plain
+        /// varint ids (format 3). Both end in a checksum of the header and
+        /// the ids.
         #[arg(long, requires = "output")]
         compress: bool,
+        /// Write the container KUTE 0.10 and earlier read (format 1, or 2
+        /// with --compress). It has no checksum: a changed id or a rewritten
+        /// header is not noticed by a reader.
+        #[arg(long, requires = "output")]
+        old_format: bool,
         /// What to do with a symbol the vocabulary does not contain:
         /// `strict` refuses the input, `escape` carries the symbol literally
         /// in the sequence so it still decodes exactly.
@@ -59,9 +66,19 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
         /// Refuse a sequence that would decode to more than this many bytes
-        /// or symbols. Use it for sequences from an untrusted source.
+        /// or symbols. Default: the same number as --max-bytes.
         #[arg(long)]
         max_units: Option<u64>,
+        /// Refuse a sequence that decodes to more than this many bytes.
+        /// Default: 1,000 times the size of the input file, and never less
+        /// than 1 MiB or more than 1 GiB. Give a number to allow more.
+        #[arg(long)]
+        max_bytes: Option<u64>,
+        /// Refuse a container without a checksum (format 1 or 2, as KUTE
+        /// 0.10 and earlier wrote them). Without this they are read, and
+        /// the report says the container was not checked.
+        #[arg(long)]
+        require_checksum: bool,
     },
     /// Summarize a vocabulary, or show tokens from it.
     Inspect {
@@ -613,6 +630,75 @@ enum ExportFormat {
 }
 
 #[derive(Subcommand)]
+enum StreamAction {
+    /// Pack JSON Lines into a stream: the start, a frame for every
+    /// `--frame-events` events, and the closing frame.
+    Pack {
+        /// JSON Lines to read.
+        input: PathBuf,
+        /// Stream to write.
+        #[arg(long)]
+        output: PathBuf,
+        /// Field holding the time, a whole number; sent as differences.
+        #[arg(long, value_name = "FIELD")]
+        time_field: Option<String>,
+        /// Events in one frame.
+        #[arg(long, default_value_t = 1, value_name = "N")]
+        frame_events: usize,
+        /// How a frame's body is compressed when that makes it smaller:
+        /// zstd, zlib or none. The default is zstd when this build has it
+        /// and zlib when it does not.
+        #[arg(long)]
+        codec: Option<String>,
+        /// Leave out the closing frame, so that `append` can add to the
+        /// stream. A reader refuses an open stream unless told to allow it.
+        #[arg(long)]
+        open: bool,
+    },
+    /// Add one frame holding the events of INPUT to an open stream. The
+    /// whole stream is read first, to know what it already holds.
+    Append {
+        /// The stream to add to; it must be open.
+        stream: PathBuf,
+        /// JSON Lines to add as one frame. May be left out with --close.
+        input: Option<PathBuf>,
+        /// Write the closing frame after it.
+        #[arg(long)]
+        close: bool,
+        /// Refuse a stream that already holds more bytes of records than
+        /// this. Default: as for `unpack`.
+        #[arg(long, value_name = "N")]
+        max_bytes: Option<u64>,
+    },
+    /// Write the records back as canonical JSON Lines, in the order sent.
+    Unpack {
+        input: PathBuf,
+        /// File to write; standard output when absent.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Refuse a stream that unpacks to more bytes than this. Default:
+        /// 1,000 times the size of the stream, and never less than 1 MiB
+        /// or more than 1 GiB.
+        #[arg(long, value_name = "N")]
+        max_bytes: Option<u64>,
+        /// Read a stream that has no closing frame. Frames may be missing
+        /// from its end, and nothing in it can show that.
+        #[arg(long)]
+        allow_open: bool,
+    },
+    /// Check a stream and say what it holds: header, events, frames, and
+    /// the smallest, mean and largest frame. With --frames, every frame.
+    Inspect {
+        input: PathBuf,
+        /// List the size and the number of events of every frame.
+        #[arg(long)]
+        frames: bool,
+        #[arg(long, value_name = "N")]
+        max_bytes: Option<u64>,
+    },
+}
+
+#[derive(Subcommand)]
 enum EventsAction {
     /// Pack JSON Lines, one object per event, keeping every field.
     Pack {
@@ -636,6 +722,16 @@ enum EventsAction {
         /// when it does not.
         #[arg(long)]
         codec: Option<String>,
+        /// Write a container KUTE 0.10 can read (format 1): ids and whole
+        /// numbers are stored only in the ways that version knows. Larger.
+        #[arg(long)]
+        old_format: bool,
+    },
+    /// Small messages: the header once, then frames of one or more
+    /// events, each with a count and a checksum.
+    Stream {
+        #[command(subcommand)]
+        action: StreamAction,
     },
     /// Write the records back as canonical JSON Lines, in source order.
     Unpack {
@@ -644,8 +740,10 @@ enum EventsAction {
         #[arg(long)]
         output: Option<PathBuf>,
         /// Refuse a container that unpacks to more bytes than this.
-        #[arg(long, default_value_t = 1 << 32)]
-        max_bytes: u64,
+        /// Default: 1,000 times the size of the container, and never less
+        /// than 1 MiB or more than 1 GiB. Give a number to allow more.
+        #[arg(long)]
+        max_bytes: Option<u64>,
     },
     /// Show a container's header: layout, counts, digest and columns.
     Inspect { input: PathBuf },
@@ -1446,20 +1544,148 @@ fn load_vocab_dir(dir: &std::path::Path) -> kute::Result<Vec<kute::Vocabulary>> 
     Ok(vocabularies)
 }
 
+/// Smallest default output limit: any container may unpack to this much.
+pub const DEFAULT_OUTPUT_FLOOR: u64 = 1 << 20;
+/// Largest default output limit: more than this has to be asked for.
+pub const DEFAULT_OUTPUT_CEILING: u64 = 1 << 30;
+/// How many times its own size a container may unpack to by default.
+pub const DEFAULT_OUTPUT_RATIO: u64 = 1000;
+
+/// The most output `kute decode` and `kute events unpack` write from a
+/// container of `container_bytes` when no limit is given: a thousand times
+/// its size, within 1 MiB and 1 GiB. A few hundred bytes cannot ask for
+/// tens of megabytes, and nothing asks for more than 1 GiB, unless the
+/// caller says so with `--max-bytes`.
+pub fn default_output_limit(container_bytes: u64) -> u64 {
+    container_bytes.saturating_mul(DEFAULT_OUTPUT_RATIO).clamp(DEFAULT_OUTPUT_FLOOR, DEFAULT_OUTPUT_CEILING)
+}
+
+fn events_stream(action: StreamAction) -> kute::Result<()> {
+    let limit_of = |given: Option<u64>, size: u64| given.unwrap_or_else(|| default_output_limit(size));
+    let told = |e: KuteError, given: Option<u64>, size: u64| name_the_limits(e, &[("--max-bytes", limit_of(given, size), given.is_some())], size);
+    match action {
+        StreamAction::Pack { input, output, time_field, frame_events, codec, open } => {
+            let codec = match codec.as_deref() {
+                None => Some(kute_events::Codec::preferred()),
+                Some("none") => None,
+                Some(name) => Some(kute_events::Codec::parse(name).map_err(|_| KuteError::InvalidConfig(format!("unknown codec {name:?}; use zstd, zlib or none")))?),
+            };
+            let header = kute_events::StreamHeader { format: 1, time_field, codec };
+            let (stream, report) = kute_events::stream_pack(&std::fs::read(&input)?, header, frame_events, open)?;
+            std::fs::write(&output, &stream)?;
+            print(&json!({ "output": output, "report": report }))
+        }
+        StreamAction::Append { stream, input, close, max_bytes } => {
+            let old = std::fs::read(&stream)?;
+            let size = old.len() as u64;
+            let source = match &input {
+                Some(path) => std::fs::read(path)?,
+                None if close => Vec::new(),
+                None => return Err(KuteError::InvalidConfig("give a file of events to add, or --close".into())),
+            };
+            let (more, report) = kute_events::stream_append(&old, &source, close, limit_of(max_bytes, size)).map_err(|e| told(e, max_bytes, size))?;
+            // Added at the end and nowhere else: what was there is not rewritten.
+            let mut file = std::fs::OpenOptions::new().append(true).open(&stream)?;
+            file.write_all(&more)?;
+            file.flush()?;
+            print(&json!({ "output": stream, "added_bytes": more.len(), "report": report }))
+        }
+        StreamAction::Unpack { input, output, max_bytes, allow_open } => {
+            let stream = std::fs::read(&input)?;
+            let size = stream.len() as u64;
+            let (bytes, report) = kute_events::stream_unpack(&stream, limit_of(max_bytes, size), allow_open).map_err(|e| told(e, max_bytes, size))?;
+            drop(stream);
+            match output {
+                Some(path) => {
+                    std::fs::write(&path, &bytes)?;
+                    print(&json!({ "output": path, "bytes": bytes.len(), "report": report }))
+                }
+                None => {
+                    let mut out = std::io::stdout().lock();
+                    out.write_all(&bytes)?;
+                    out.flush()?;
+                    Ok(())
+                }
+            }
+        }
+        StreamAction::Inspect { input, frames, max_bytes } => {
+            let stream = std::fs::read(&input)?;
+            let size = stream.len() as u64;
+            let (mut reader, mut at) = kute_events::StreamReader::open(&stream)?;
+            let mut scratch = Vec::new();
+            let mut sizes: Vec<(u64, u64)> = Vec::new();
+            let mut events = 0;
+            while at < stream.len() {
+                scratch.clear();
+                let length = reader.read_frame(&stream[at..], &mut scratch, limit_of(max_bytes, size)).map_err(|e| told(e, max_bytes, size))?;
+                at += length;
+                let report = reader.report();
+                if !report.closed {
+                    sizes.push((length as u64, report.events - events));
+                    events = report.events;
+                }
+            }
+            let report = reader.report();
+            let total: u64 = sizes.iter().map(|(bytes, _)| bytes).sum();
+            let mut out = json!({
+                "report": report,
+                "frame_bytes": {
+                    "smallest": sizes.iter().map(|(bytes, _)| *bytes).min(),
+                    "largest": sizes.iter().map(|(bytes, _)| *bytes).max(),
+                    "mean": if sizes.is_empty() { None } else { Some(total as f64 / sizes.len() as f64) },
+                    "all_frames_of_events": total,
+                },
+                "bytes_per_event": if report.events == 0 { None } else { Some(total as f64 / report.events as f64) },
+            });
+            if frames {
+                out["frames"] = json!(sizes.iter().map(|(bytes, events)| json!({ "bytes": bytes, "events": events })).collect::<Vec<_>>());
+            }
+            print(&out)
+        }
+    }
+}
+
+/// A refusal by a limit says which limits were in force and where each
+/// came from, so that a default is never mistaken for a broken file.
+fn name_the_limits(error: KuteError, limits: &[(&str, u64, bool)], container_bytes: u64) -> KuteError {
+    match error {
+        KuteError::LimitExceeded(why) => {
+            let told: Vec<String> = limits
+                .iter()
+                .map(|(option, limit, given)| {
+                    if *given {
+                        format!("{option} {limit} (as given)")
+                    } else {
+                        format!("{option} {limit} (the default for a file of {container_bytes} bytes)")
+                    }
+                })
+                .collect();
+            KuteError::LimitExceeded(format!("{why}. Limits in force: {}. If the file is one you trust, give a larger number", told.join(", ")))
+        }
+        other => other,
+    }
+}
+
 fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
     match cli.command {
         Command::Train(args) => train(&engine, *args),
-        Command::Encode { vocab: vocab_path, input, output, compress, unknown } => {
+        Command::Encode { vocab: vocab_path, input, output, compress, old_format, unknown } => {
             let policy = kute::UnknownPolicy::parse(&unknown)?;
             let tokenizer = engine.tokenizer(vocab::load(&vocab_path)?)?;
             let raw = std::fs::read(&input)?;
             let sequence = engine.encode_raw_open(tokenizer.as_ref(), &raw, policy)?;
             match output {
                 Some(path) => {
-                    let bytes = if compress { sequence.to_bytes_compressed()? } else { sequence.to_bytes()? };
+                    let bytes = match (compress, old_format) {
+                        (false, false) => sequence.to_bytes()?,
+                        (true, false) => sequence.to_bytes_compressed()?,
+                        (false, true) => sequence.to_bytes_unchecked()?,
+                        (true, true) => sequence.to_bytes_compressed_unchecked()?,
+                    };
                     std::fs::write(&path, &bytes)?;
                     print(&json!({
                         "output": path,
+                        "container": TokenSequence::container_format(&bytes)?,
                         "input_bytes": raw.len(),
                         "tokens": sequence.ids.len(),
                         "escaped_symbols": sequence.escapes.len(),
@@ -1470,14 +1696,48 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                 None => print(&sequence),
             }
         }
-        Command::Decode { vocab: vocab_path, input, output, max_units } => {
+        Command::Decode { vocab: vocab_path, input, output, max_units, max_bytes, require_checksum } => {
             let tokenizer = engine.tokenizer(vocab::load(&vocab_path)?)?;
-            let sequence = TokenSequence::from_bytes(&std::fs::read(&input)?)?;
-            let bytes = engine.decode_raw_bounded(tokenizer.as_ref(), &sequence, max_units.unwrap_or(u64::MAX))?;
+            let container = std::fs::read(&input)?;
+            let format = TokenSequence::container_format(&container)?;
+            if require_checksum && !format.checked {
+                return Err(KuteError::Integrity(format!(
+                    "{} is a format {} container, which has no checksum, and --require-checksum was given",
+                    input.display(),
+                    format.number
+                )));
+            }
+            if !format.checked {
+                // Said where it is seen even when the result goes to
+                // standard output: a checked container with its last eight
+                // bytes taken off and its format number changed is a file
+                // of this kind, and reads as one.
+                eprintln!(
+                    "warning: {} is a format {} container, which has no checksum: a change to its header or ids is not noticed. Give --require-checksum to refuse such files.",
+                    input.display(),
+                    format.number
+                );
+            }
+            let size = container.len() as u64;
+            let byte_limit = max_bytes.unwrap_or_else(|| default_output_limit(size));
+            // Every token decodes to at least one unit and every unit to at
+            // least one byte, so the byte limit bounds both.
+            let unit_limit = max_units.unwrap_or(byte_limit);
+            let limits = [("--max-bytes", byte_limit, max_bytes.is_some()), ("--max-units", unit_limit, max_units.is_some())];
+            let sequence = TokenSequence::from_bytes_bounded(&container, unit_limit).map_err(|e| name_the_limits(e, &limits, size))?;
+            drop(container);
+            let bytes = engine.decode_raw_within(tokenizer.as_ref(), &sequence, unit_limit, byte_limit).map_err(|e| name_the_limits(e, &limits, size))?;
             match output {
                 Some(path) => {
                     std::fs::write(&path, &bytes)?;
-                    print(&json!({ "output": path, "bytes": bytes.len(), "tokens": sequence.ids.len() }))
+                    print(&json!({
+                        "output": path,
+                        "bytes": bytes.len(),
+                        "tokens": sequence.ids.len(),
+                        "container": format,
+                        "max_bytes": byte_limit,
+                        "max_units": unit_limit,
+                    }))
                 }
                 None => {
                     let mut out = std::io::stdout().lock();
@@ -1717,14 +1977,18 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
             Ok(())
         }
         Command::Events { action } => match action {
-            EventsAction::Pack { input, output, symbol_field, time_field, group_field, codec } => {
+            EventsAction::Pack { input, output, symbol_field, time_field, group_field, codec, old_format } => {
                 let layout = kute_events::Layout { symbol_field, time_field, group_field };
-                let (container, report) = kute_events::pack_with(&std::fs::read(&input)?, &layout, codec.as_deref().map_or(Ok(kute_events::Codec::preferred()), kute_events::Codec::parse)?)?;
+                let options = kute_events::PackOptions { codec: codec.as_deref().map_or(Ok(kute_events::Codec::preferred()), kute_events::Codec::parse)?, old_format };
+                let (container, report) = kute_events::pack_options(&std::fs::read(&input)?, &layout, options)?;
                 std::fs::write(&output, &container)?;
                 print(&json!({ "output": output, "report": report }))
             }
             EventsAction::Unpack { input, output, max_bytes } => {
-                let bytes = kute_events::unpack(&std::fs::read(&input)?, max_bytes)?;
+                let container = std::fs::read(&input)?;
+                let size = container.len() as u64;
+                let bytes = kute_events::unpack(&container, max_bytes.unwrap_or_else(|| default_output_limit(size))).map_err(|e| name_the_limits(e, &[("--max-bytes", max_bytes.unwrap_or_else(|| default_output_limit(size)), max_bytes.is_some())], size))?;
+                drop(container);
                 match output {
                     Some(path) => {
                         std::fs::write(&path, &bytes)?;
@@ -1739,6 +2003,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                 }
             }
             EventsAction::Inspect { input } => print(&kute_events::header(&std::fs::read(&input)?)?.0),
+            EventsAction::Stream { action } => events_stream(action),
         },
         Command::Signals { action } => match action {
             SignalsAction::Pack { input, output, max_error, codec, column, delimiter, skip_lines } => {

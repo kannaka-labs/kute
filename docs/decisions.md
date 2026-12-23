@@ -1464,6 +1464,175 @@ anyone: anything about `rustls` itself, a service on a real network
 address, many callers with certificates at once, and load beyond the
 numbers above.
 
+## ADR-0059: Token containers end in a checksum that covers the header, and readers have a default limit
+
+Measured on interface events (`examples/ui-events`, KUTE 0.10.0): one bit
+changed in an id byte of a plain container decoded to other events in 14
+of 16 tries; a header rewritten to name the reader's vocabulary was
+accepted; and 363 bytes decoded to 31.7 MB because `kute decode` had no
+limit unless given one.
+
+Decided:
+
+* Two new container formats, 3 and 4: formats 1 and 2 followed by the
+  first eight bytes of the SHA-256 of everything before them. The header
+  is inside what is hashed, so the vocabulary a container names cannot be
+  changed without the checksum changing. Writers write the new formats.
+  Formats 1 and 2 are still read, and can still be written when asked.
+* SHA-256 because the crate already has it; eight bytes because a
+  container for one event is about 230 bytes and every byte of framing
+  shows. A CRC-32 would be four bytes and would also catch every single
+  bit; it was not chosen because a wrong container then passes once in
+  2^32 and not once in 2^64, and four bytes do not change any result in
+  the example.
+* The peer protocol keeps format 2. Changing what a protocol 2 message
+  carries would make a new peer unreadable to an old one without the
+  protocol number saying so. A message there is already covered by its
+  receipt.
+* `kute decode` and `kute events unpack` take a limit from the size of
+  the file when none is given: 1,000 times, within 1 MiB and 1 GiB.
+  A fixed number was not chosen: one small enough to stop a few hundred
+  bytes asking for tens of megabytes would refuse ordinary large files,
+  and one large enough for those would not stop it.
+
+What it costs, and what it does not do:
+
+* Eight bytes a container and a hash on each side.
+* KUTE 0.10 and earlier cannot read what a new writer writes by default.
+* A checksum has no key. It stops damage and a rewrite that leaves the
+  checksum alone. It does not stop someone who rewrites the container
+  and the checksum together; only a signature or a keyed check would,
+  and the containers have neither. The vocabulary can be signed
+  (`docs/signing.md`); a sequence cannot.
+* Formats 1 and 2 promise nothing new. A reader that needs the check
+  has to refuse them (`kute decode --require-checksum`). This is the
+  weak setting and it is the default: a checked container with its last
+  eight bytes taken off and its format number changed is a format 1 or
+  2 container, and is read. `kute decode` prints a warning on standard
+  error when it reads an unchecked container. Open: make
+  `--require-checksum` the default in a later release, with an option
+  to allow old files.
+* The default limit is on output, not on memory. Decoding holds four
+  bytes for each token beside the output: 607 MB at the peak for
+  100,000,000 one-byte tokens (100 MB of output, a 969 KB file, no
+  option given). Under the 1 GiB ceiling that is several GiB from a
+  file of about 1 MiB. Compressed ids are now widened as they are
+  inflated and no longer held whole beside the ids, which takes one
+  copy of them away and no more. Open: a lower ceiling, or a separate
+  default for the number of tokens.
+* The limit of 1,000 times refuses some honest files: very repetitive
+  input, and anything that decodes to more than 1 GiB. The refusal names
+  the option. The library calls have no default limit and their callers
+  still have to give one.
+* Not measured: how the checksum changes encode and decode times on
+  large inputs. Not done: a checked format on the peer protocol, and a
+  stream mode whose frames carry a few bytes of check each.
+
+Checked by tests: every single-bit change to a format 3 and a format 4
+container is refused; a header with its digest, version, id or adapter
+rewritten is refused; a container relabelled as another format with its
+checksum left in place is refused; one with its checksum taken off and
+relabelled as the old format is read, with a warning, and refused with
+`--require-checksum`; the same changes to formats 1 and 2 are read, which is the
+record of what those formats lack; the recorded vectors, all in formats
+1 and 2, still decode to the recorded bytes; a container of a few
+kilobytes that decodes to tens of megabytes is refused by default and
+decoded with `--max-bytes`.
+
+## ADR-0060: Ids in an events container are stored as numbers, and small messages go in a stream of frames
+
+Two results of `examples/ui-events` on KUTE 0.10: the events container
+was 24% larger than a hand-written coding of the same records, and one
+event in a container of its own was about 1,200 bytes.
+
+Decided, for the container:
+
+* A column is written in whichever way is smallest for it, and the
+  header says which. New ways: whole numbers each by itself (`whole`);
+  strings that are one text followed by a number as those numbers, with
+  the text and the width in the header (`text`); and the column that
+  says which entity an event belongs to, and the table of entities, as
+  numbers and differences.
+* The time column was left alone. It was already differences in 0.10,
+  from the previous event in the source or of the same entity; the
+  example's page had said otherwise and was wrong.
+* A container that uses a new way says format 2, so that an old reader
+  refuses it by number instead of reading a column wrongly. One that
+  uses none stays format 1. `--old-format` writes format 1 always.
+* A name becomes a number only when it can be written back exactly:
+  one text in every value, no quote or backslash in it, at most 18
+  digits, and either one width or no leading zeros. Anything else stays
+  text. The digest in the header is checked on unpacking as before, so
+  a wrong description cannot give wrong records unseen.
+
+Decided, for small messages:
+
+* A stream, `KUTE-ES1`: the header once, then frames. A frame is a
+  count of events, a two-byte tag of the header, a body and a four-byte
+  checksum. The format is in `docs/events-stream.md`.
+* Writer and reader keep the same memory (field names, sets of fields,
+  the 255 most recent values of each field) and a frame says "as
+  before" in one byte. Without memory on both sides one event cannot be
+  small: its field names alone are longer than the target.
+* The checksum is chained: each is the start of the SHA-256 of the
+  start of the stream and everything sent since. So a frame is accepted
+  only in its place, and a missing, repeated or foreign frame is refused
+  without a frame number being sent. Four bytes because one event is
+  about ten bytes of body and every byte of framing shows; eight would
+  have made the frame half framing.
+* The tag is two bytes of the header's digest. The chained checksum
+  would refuse a foreign frame anyway; the tag is there so that the
+  refusal can say "another stream" and not "damaged".
+* A closing frame carries the number of events and eight bytes of the
+  digest of the records. A reader refuses a stream without it unless
+  told to allow that, because a stream cut between two frames looks
+  whole otherwise.
+* No vocabulary. The stream carries whole records, as the container
+  does. A stream of token ids was not built.
+
+What it costs, and what it does not do:
+
+* Files in format 2 are not read by KUTE 0.10 and earlier.
+* Packing writes number columns in two or three ways to choose. On the
+  example's training stream (25.7 MB) pack took the same time with and
+  without the new ways, to within what one run each shows.
+* The container is still larger than the hand-written coding (about 13%
+  on the example's full test stream, from 24%). Fields that are fixed
+  within an entity are still written for every event; storing them once
+  was estimated in the example and not built.
+* One event as a container of its own is as large as before.
+* A frame of a stream cannot be read without every frame before it. One
+  lost frame ends the stream; a reader cannot join late. Nothing
+  re-sends. A message format that stands alone does not have this cost,
+  and the example says so wherever it compares the two.
+* Four bytes of checksum let a damaged frame through about once in
+  2^32. It is not a signature: a frame, or a whole stream, can be
+  rewritten with its checksums worked out again.
+* Both sides hold state, bounded by the limits in the format. The
+  bounds are large (tens of megabytes of remembered values at the very
+  most, and a reader up to about seven times its output limit while it
+  reads); `docs/events-stream.md`, section Memory, gives each one. A
+  reader checks its limit before it builds a name or a value and before
+  it inflates a frame, and checks that each new value is canonical JSON
+  by writing it again, which is one more pass over new values.
+* `kute events stream append` reads the whole stream to add a frame.
+* Not measured: frames sent one process at a time, lost frames on a
+  real link, long-running streams. Not built: a frame that carries the
+  memory so that a reader can start in the middle; a stream of tokens;
+  the Python binding for any of this.
+
+Checked by tests: records come back exactly at every frame size, with
+and without compression; every cut of a stream is refused unless an
+open stream is allowed, and then only a cut between frames is read, as
+the records up to it; every single-bit change tried is refused; a frame
+missing, repeated, out of order or from another stream is refused; a
+frame made by hand with a right checksum cannot point outside what the
+stream holds, give something that is not records, or stop the program;
+a stream added to in steps is byte for byte the stream written in one
+go; names that cannot be written back exactly stay text; a container
+whose description of a number column was changed is refused; and
+format 1 written with `--old-format` unpacks to the same records.
+
 ## Deferred
 
 Import from other tokenizer formats,

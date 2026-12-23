@@ -16,7 +16,7 @@ someone building on it knows what a new release may do to them.
 |---|---|---|
 | KVF vocabulary file, text form (`kvf_version` 0.1) | held | A vocabulary written by any release since v0.2.0 loads, verifies and keeps its digest. |
 | Vocabulary digest (canonical JSON, SHA-256) | held | Reimplemented independently in `conformance/kvf_digest.py`, which CI runs against every recorded vocabulary. |
-| Token sequence container (`.kute`), plain and compressed | held | Recorded sequences decode to the recorded bytes. |
+| Token sequence container (`.kute`), plain and compressed | held | Recorded sequences decode to the recorded bytes. Formats 1 and 2 stay readable; formats 3 and 4, which add a checksum, are what is written after v0.10.0 (see the changes below). |
 | Token ids of a published vocabulary version | held | `kute evolve` only appends; a parent's ids keep their meaning in every child. |
 | Compact vocabulary file (`.kvfb`) | provisional | Same content and digest as the text form; the byte layout may change. Keep the text form as the record. |
 | Training and evolution rules (`generator` strings such as `kute evolve-3`) | provisional | A changed rule gets a new name. A vocabulary records the rule that made it, and stays valid; what may change is what a new training run produces from the same input. |
@@ -49,6 +49,7 @@ someone building on it knows what a new release may do to them.
 | `shadow` | experimental | See `docs/shadow.md`. |
 | `live`, `kute_discover::watch`, its checkpoint | experimental | See `docs/live.md`. |
 | `events`, the `KUTE-EV1` container, the `kute-events` crate | experimental | See `docs/events.md`. |
+| `events stream`, the `KUTE-ES1` stream | experimental | See `docs/events-stream.md`. |
 | `signals`, the `KUTE-SG1` container, the `kute-signals` crate | experimental | See `docs/signals.md`. |
 | `serve` (HTTP, `/v1/`) | experimental | See `docs/http.md`. A breaking change to the interface arrives as a new path version. |
 
@@ -87,6 +88,87 @@ binary. On every commit:
 All of them pass at this release, so no migration is needed for anything
 written since v0.2.0. Files from v0.1.0 are not among the vectors and are
 not covered.
+
+## Changes since v0.10.0 that need action
+
+Not yet released. Each change is given with what it costs.
+
+- **Token containers end in a checksum, and KUTE 0.10 and earlier cannot
+  read them.** `kute encode` now writes format 3 (format 4 with
+  `--compress`): the old layout followed by eight bytes, the start of the
+  SHA-256 of everything before them, header included. A reader refuses
+  a container in which one bit changed, or whose header was rewritten to
+  name another vocabulary, version or digest. Every release still reads
+  formats 1 and 2. What it costs: eight bytes a container; one hash of
+  the container on writing and reading; and a reader that has not been
+  updated answers "missing KUTE magic" to a new file. For such readers,
+  `kute encode --old-format` writes formats 1 and 2 as before. Rust:
+  `TokenSequence::to_bytes` and `to_bytes_compressed` write the new
+  formats; `to_bytes_unchecked` and `to_bytes_compressed_unchecked`
+  write the old ones; `TokenSequence::container_format` says which a
+  file is. Python `Engine.pack` writes the new formats. `kute mcp`
+  returns format 4. The peer protocol still carries format 2, so peers
+  of different releases keep talking; a container in a protocol message
+  is covered by the receipt (the SHA-256 of what was decoded) and not by
+  this checksum.
+- **What the checksum is not.** It is made without a key. It catches
+  damage, and a rewrite that leaves the checksum alone. Someone who
+  rewrites a container and works the checksum out again produces a file
+  that reads as valid. And it says nothing about files in formats 1 and
+  2, which are read as before: a format 1 file has no check of its
+  content, a format 2 file none of its header. `kute decode` prints the
+  format it read (`container.checked`), and `--require-checksum`
+  refuses formats 1 and 2. A checked file can be made into an unchecked
+  one: take off its last eight bytes and change its format number from
+  3 to 1, or 4 to 2, and it is a well-formed old file whose ids and
+  header can then be changed. `kute decode` reads it, because it reads
+  old files by default; it now prints a warning on standard error for
+  every format 1 or 2 file it reads, which scripts that treat any
+  output on standard error as failure will notice. Only
+  `--require-checksum` refuses such a file. Making that the default,
+  with an option to allow old files, is a decision not yet taken.
+- **`kute decode` has a default limit.** Without `--max-bytes` it
+  refuses a container that decodes to more than 1,000 times the size of
+  the file, never less than 1 MiB and never more than 1 GiB; without
+  `--max-units` the unit limit is the same number. It had no limit. A
+  very repetitive input can honestly decode to more than 1,000 times its
+  container, and any output above 1 GiB is over the ceiling: both now
+  need `--max-bytes N`, and the refusal says so. The limit is on output and not on
+  memory: decoding holds four bytes for every token beside the output,
+  so a container of one-byte tokens takes about six times its output in
+  memory (measured: 607 MB at the peak for 100 MB of output from a
+  969 KB file, no option given), and the default still allows 1,000
+  times the file up to 1 GiB. For files from an unknown source give
+  `--max-bytes` a number you can afford. `--max-units` alone no
+  longer lifts every limit. The report gains `container`, `max_bytes`
+  and `max_units`. The library calls are unchanged and have no default.
+- **`kute events unpack --max-bytes` defaults to the same rule, not
+  4 GiB.** A container that unpacks to more than 1,000 times its size
+  (a hundred thousand identical records will) or to more than 1 GiB
+  needs the option.
+- **`byte_exact` in an events container is false for a source with an
+  empty line.** It was `true` when the only difference was an empty
+  line between two records. The container format is unchanged, so a
+  container packed by 0.10 or earlier keeps its flag, right or wrong;
+  compare the unpacked file with the source, or pack again. A consumer
+  that relied on `true` for such sources will now see `false`.
+- **An events container may say `"format": 2`, and KUTE 0.10 and
+  earlier refuse it.** `kute events pack` now stores whole numbers, and
+  names that are one text followed by a number, as numbers or as their
+  differences when that is smaller, and says which entity an event
+  belongs to as a difference when that is smaller. A container that
+  uses any of these is format 2; one that uses none is still format 1.
+  `kute events pack --old-format` writes format 1 always. Both are
+  read. Rust: `Column` has a new field `text`, `Kind` a new variant
+  `Whole`, and `Header.format` may be 2, so code that builds a `Column`
+  or matches on `Kind` has to be changed; `pack_options` is new and
+  `pack` and `pack_with` keep their signatures. The Python binding's
+  `pack` writes format 2 where it applies and was not built or tested
+  with this change.
+- **New: `kute events stream`** (`pack`, `append`, `unpack`, `inspect`)
+  and `kute_events::stream`. Nothing existing changes. A frame of a
+  stream is read only after every frame before it; see
+  `docs/events-stream.md` for what that costs.
 
 ## Changes since v0.9.4 that need action
 

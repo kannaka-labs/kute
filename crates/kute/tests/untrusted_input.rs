@@ -160,6 +160,11 @@ fn damaged_token_containers_are_refused_or_decodable() {
             if let Ok(sequence) = engine.encode_raw_open(tokenizer.as_ref(), &raw, UnknownPolicy::Escape) {
                 files.push(sequence.to_bytes().unwrap());
                 files.push(sequence.to_bytes_compressed().unwrap());
+                // The formats without a checksum, which KUTE 0.10 and
+                // earlier wrote: damage to these is what still reaches
+                // the stages after parsing.
+                files.push(sequence.to_bytes_unchecked().unwrap());
+                files.push(sequence.to_bytes_compressed_unchecked().unwrap());
             }
         }
         tokenizers.push(tokenizer);
@@ -174,6 +179,12 @@ fn damaged_token_containers_are_refused_or_decodable() {
         let bytes = damage(&mut rng, good, other);
         let Ok(sequence) = TokenSequence::from_bytes(&bytes) else { continue };
         parsed += 1;
+        // A container with a checksum that still reads was not damaged at
+        // all: the damage gave back one of the files as it was written.
+        if TokenSequence::container_format(&bytes).unwrap().checked {
+            assert!(files.contains(&bytes), "round {round}: a damaged container passed its checksum");
+            continue;
+        }
         // It still names some vocabulary; under every one we hold, decoding
         // is bounded and either works or is an error.
         for tokenizer in &tokenizers {
