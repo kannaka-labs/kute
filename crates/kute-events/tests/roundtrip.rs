@@ -486,6 +486,7 @@ fn a_changed_description_of_a_number_column_is_refused() {
 fn containers_written_by_kute_0_10_are_read_and_old_format_still_writes_them() {
     let source: &[u8] = include_bytes!("fixtures/events.jsonl");
     let layout = Layout { symbol_field: "state".into(), time_field: Some("t".into()), group_field: Some("workflow".into()) };
+    #[cfg_attr(not(feature = "zstd"), allow(unused_mut))]
     let mut recorded: Vec<(Codec, &[u8])> = vec![(Codec::Zlib, include_bytes!("fixtures/events-0.10.0-zlib.kev"))];
     #[cfg(feature = "zstd")]
     recorded.push((Codec::Zstd, include_bytes!("fixtures/events-0.10.0-zstd.kev")));
