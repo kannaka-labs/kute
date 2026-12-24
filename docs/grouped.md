@@ -53,7 +53,8 @@ The file holds the same names as the options:
   holds one slice and refuse any other, because joining slices would let a
   token span two. From the library, `Engine::encode_records` gives one
   sequence per slice.
-* **`discover`** takes one file, holds out whole records, and leads every
+* **`discover`** can list first what saves the most on other workflows
+  (`--rank-on FILE` or `--rank-fraction 0.1`). It takes one file, holds out whole records, and leads every
   example back to its lines (`events.example_lines`).
 * **`live`** takes events as they come and keeps no records, so it cannot
   refuse what `events group` refuses. A sequence ends at a closing event,

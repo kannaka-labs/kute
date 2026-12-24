@@ -1,0 +1,2000 @@
+{
+ "what": "KUT-05: orders of the same discovered patterns, scored against the planted ones and on test events. Made-up data.",
+ "size": "full",
+ "chosen_on_seed": 1,
+ "source": {
+  "commit": "9b252dcb2fa8f57df9b42013b988eb477f27f7d5",
+  "tree_has_changes": false
+ },
+ "generator": {
+  "commit": "3f10768ee1916f6a1310742cc8848deb3f790839",
+  "tree_has_changes": false
+ },
+ "kute_sha256": "d9ff181e424e84ee440f2d790e99c20550783c15f019e2b6a9b6982589df0262",
+ "seeds": {
+  "1": {
+   "events": {
+    "train": 200040,
+    "validation": 20019,
+    "test": 20018
+   },
+   "train_sha256": "682c01942523b618f28800640f7cc4c94e7fbb44f2609093e63fc83af9d90743",
+   "planted": 108,
+   "orders": {
+    "counter": {
+     "runs": 3952,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3957
+     },
+     "first 100": {
+      "exactly_planted": 11,
+      "hold_a_planted": 33,
+      "planted_held": 11,
+      "test_events_covered": 0.7795
+     },
+     "planted_held_by_all": 108
+    },
+    "counter, 2 and 3 only": {
+     "runs": 594,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.4008
+     },
+     "first 100": {
+      "exactly_planted": 19,
+      "hold_a_planted": 35,
+      "planted_held": 19,
+      "test_events_covered": 0.8284
+     },
+     "planted_held_by_all": 108
+    },
+    "evidence": {
+     "runs": 2345,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3695
+     },
+     "first 100": {
+      "exactly_planted": 10,
+      "hold_a_planted": 31,
+      "planted_held": 11,
+      "test_events_covered": 0.8085
+     },
+     "planted_held_by_all": 108
+    },
+    "savings": {
+     "runs": 2345,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 1,
+      "planted_held": 1,
+      "test_events_covered": 0.4237
+     },
+     "first 100": {
+      "exactly_planted": 22,
+      "hold_a_planted": 43,
+      "planted_held": 39,
+      "test_events_covered": 0.8583
+     },
+     "planted_held_by_all": 108
+    }
+   },
+   "savings": {
+    "plain_bits": 105429.14871486102,
+    "encoded_bits": 61669.880899644195,
+    "dictionary_bits": 2098.819605173328,
+    "not_chosen": 2237,
+    "chosen": 108
+   },
+   "discover_seconds": {
+    "evidence": 1.001,
+    "savings": 1.514
+   },
+   "first_ten": {
+    "counter": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20484,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15996,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12303,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11898,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11837,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8603,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8443,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8160,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7298,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5564,
+      "planted": false
+     }
+    ],
+    "counter, 2 and 3 only": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20484,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15996,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12303,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11837,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8603,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8443,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7298,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5564,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5383,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 5226,
+      "planted": false
+     }
+    ],
+    "evidence": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20484,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15996,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11837,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12303,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8603,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11898,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7298,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8443,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5162,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8160,
+      "planted": false
+     }
+    ],
+    "savings": [
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 4654,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2331,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2388,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1830,
+      "planted": false
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1714,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5162,
+      "planted": false
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2448,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 2622,
+      "planted": false
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1484,
+      "planted": false
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2538,
+      "planted": false
+     }
+    ]
+   }
+  },
+  "2": {
+   "events": {
+    "train": 200022,
+    "validation": 20012,
+    "test": 20009
+   },
+   "train_sha256": "ed6c82534326de5f3cdd7b6a246cc505b3770acd1096ec1f415d327df924b68d",
+   "planted": 110,
+   "orders": {
+    "counter": {
+     "runs": 3898,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3862
+     },
+     "first 100": {
+      "exactly_planted": 11,
+      "hold_a_planted": 33,
+      "planted_held": 11,
+      "test_events_covered": 0.7778
+     },
+     "planted_held_by_all": 110
+    },
+    "counter, 2 and 3 only": {
+     "runs": 609,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3876
+     },
+     "first 100": {
+      "exactly_planted": 19,
+      "hold_a_planted": 35,
+      "planted_held": 19,
+      "test_events_covered": 0.8284
+     },
+     "planted_held_by_all": 110
+    },
+    "evidence": {
+     "runs": 2319,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3608
+     },
+     "first 100": {
+      "exactly_planted": 10,
+      "hold_a_planted": 32,
+      "planted_held": 12,
+      "test_events_covered": 0.7987
+     },
+     "planted_held_by_all": 110
+    },
+    "savings": {
+     "runs": 2319,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 2,
+      "planted_held": 2,
+      "test_events_covered": 0.4201
+     },
+     "first 100": {
+      "exactly_planted": 21,
+      "hold_a_planted": 51,
+      "planted_held": 43,
+      "test_events_covered": 0.846
+     },
+     "planted_held_by_all": 110
+    }
+   },
+   "savings": {
+    "plain_bits": 106885.9591678736,
+    "encoded_bits": 59958.42213155844,
+    "dictionary_bits": 2350.864076513726,
+    "not_chosen": 2202,
+    "chosen": 117
+   },
+   "discover_seconds": {
+    "evidence": 0.755,
+    "savings": 0.897
+   },
+   "first_ten": {
+    "counter": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20055,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15651,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12564,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11920,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11607,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8719,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8524,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 7938,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7501,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5709,
+      "planted": false
+     }
+    ],
+    "counter, 2 and 3 only": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20055,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15651,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12564,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11920,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8719,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8524,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7501,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5709,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5511,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 5342,
+      "planted": false
+     }
+    ],
+    "evidence": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20055,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15651,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11920,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12564,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8719,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11607,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7501,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8524,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5278,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 7938,
+      "planted": false
+     }
+    ],
+    "savings": [
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 4807,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2333,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2872,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1904,
+      "planted": false
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 860,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 735,
+      "planted": false
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1640,
+      "planted": false
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2473,
+      "planted": false
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2575,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 2310,
+      "planted": false
+     }
+    ]
+   }
+  },
+  "3": {
+   "events": {
+    "train": 200001,
+    "validation": 20010,
+    "test": 20029
+   },
+   "train_sha256": "1af6b75f9a11b81ff0e421e5a586f42b516f237f350668c77f212c7ac174ee21",
+   "planted": 110,
+   "orders": {
+    "counter": {
+     "runs": 3863,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3628
+     },
+     "first 100": {
+      "exactly_planted": 11,
+      "hold_a_planted": 33,
+      "planted_held": 11,
+      "test_events_covered": 0.7741
+     },
+     "planted_held_by_all": 110
+    },
+    "counter, 2 and 3 only": {
+     "runs": 600,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3876
+     },
+     "first 100": {
+      "exactly_planted": 19,
+      "hold_a_planted": 35,
+      "planted_held": 19,
+      "test_events_covered": 0.8287
+     },
+     "planted_held_by_all": 110
+    },
+    "evidence": {
+     "runs": 2306,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3617
+     },
+     "first 100": {
+      "exactly_planted": 10,
+      "hold_a_planted": 31,
+      "planted_held": 11,
+      "test_events_covered": 0.8056
+     },
+     "planted_held_by_all": 110
+    },
+    "savings": {
+     "runs": 2306,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 2,
+      "planted_held": 3,
+      "test_events_covered": 0.4062
+     },
+     "first 100": {
+      "exactly_planted": 22,
+      "hold_a_planted": 50,
+      "planted_held": 42,
+      "test_events_covered": 0.8753
+     },
+     "planted_held_by_all": 110
+    }
+   },
+   "savings": {
+    "plain_bits": 104184.38932147101,
+    "encoded_bits": 57988.238526146844,
+    "dictionary_bits": 2204.3822045500942,
+    "not_chosen": 2196,
+    "chosen": 110
+   },
+   "discover_seconds": {
+    "evidence": 0.625,
+    "savings": 0.719
+   },
+   "first_ten": {
+    "counter": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20446,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15900,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12492,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11787,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11779,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 9137,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8401,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8060,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7317,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5772,
+      "planted": false
+     }
+    ],
+    "counter, 2 and 3 only": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20446,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15900,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12492,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11779,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 9137,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8401,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7317,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5772,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5684,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 5316,
+      "planted": false
+     }
+    ],
+    "evidence": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 20446,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 15900,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11779,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12492,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 9137,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 11787,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7317,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8401,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5166,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5772,
+      "planted": false
+     }
+    ],
+    "savings": [
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 4798,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2322,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2902,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1449,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 730,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 2562,
+      "planted": false
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1554,
+      "planted": false
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1451,
+      "planted": false
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "blocked",
+       "running",
+       "succeeded"
+      ],
+      "count": 538,
+      "planted": false
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2509,
+      "planted": false
+     }
+    ]
+   }
+  },
+  "4": {
+   "events": {
+    "train": 200020,
+    "validation": 20021,
+    "test": 20043
+   },
+   "train_sha256": "e4939ce36268e7a1e243a9b82359aea6ee91656b14485d1cab400a32d0a542f2",
+   "planted": 109,
+   "orders": {
+    "counter": {
+     "runs": 3835,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3626
+     },
+     "first 100": {
+      "exactly_planted": 11,
+      "hold_a_planted": 33,
+      "planted_held": 11,
+      "test_events_covered": 0.7848
+     },
+     "planted_held_by_all": 109
+    },
+    "counter, 2 and 3 only": {
+     "runs": 596,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3873
+     },
+     "first 100": {
+      "exactly_planted": 18,
+      "hold_a_planted": 35,
+      "planted_held": 18,
+      "test_events_covered": 0.8365
+     },
+     "planted_held_by_all": 109
+    },
+    "evidence": {
+     "runs": 2283,
+     "first 10": {
+      "exactly_planted": 0,
+      "hold_a_planted": 0,
+      "planted_held": 0,
+      "test_events_covered": 0.3603
+     },
+     "first 100": {
+      "exactly_planted": 10,
+      "hold_a_planted": 31,
+      "planted_held": 11,
+      "test_events_covered": 0.8056
+     },
+     "planted_held_by_all": 109
+    },
+    "savings": {
+     "runs": 2283,
+     "first 10": {
+      "exactly_planted": 1,
+      "hold_a_planted": 2,
+      "planted_held": 2,
+      "test_events_covered": 0.4212
+     },
+     "first 100": {
+      "exactly_planted": 26,
+      "hold_a_planted": 52,
+      "planted_held": 46,
+      "test_events_covered": 0.8615
+     },
+     "planted_held_by_all": 109
+    }
+   },
+   "savings": {
+    "plain_bits": 105215.90391983512,
+    "encoded_bits": 60077.42363090162,
+    "dictionary_bits": 2212.0374797644913,
+    "not_chosen": 2169,
+    "chosen": 114
+   },
+   "discover_seconds": {
+    "evidence": 0.372,
+    "savings": 0.599
+   },
+   "first_ten": {
+    "counter": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 21357,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 16621,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 12316,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12118,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11974,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8915,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8553,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8460,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7232,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5613,
+      "planted": false
+     }
+    ],
+    "counter, 2 and 3 only": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 21357,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 16621,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12118,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11974,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8915,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8553,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7232,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5613,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5486,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5141,
+      "planted": false
+     }
+    ],
+    "evidence": [
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 21357,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 16621,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 11974,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 12118,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 8915,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 12316,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running"
+      ],
+      "count": 7232,
+      "planted": false
+     },
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8553,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 5141,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 8460,
+      "planted": false
+     }
+    ],
+    "savings": [
+     {
+      "thing": "learning",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 2362,
+      "planted": false
+     },
+     {
+      "thing": "development",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 4556,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 3050,
+      "planted": false
+     },
+     {
+      "thing": "art",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1910,
+      "planted": false
+     },
+     {
+      "thing": "fashion",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1539,
+      "planted": false
+     },
+     {
+      "thing": "experimental",
+      "shapes": [
+       "running",
+       "running",
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 923,
+      "planted": false
+     },
+     {
+      "thing": "investing",
+      "shapes": [
+       "running",
+       "running",
+       "succeeded"
+      ],
+      "count": 1452,
+      "planted": false
+     },
+     {
+      "thing": "research",
+      "shapes": [
+       "pending.by.run",
+       "running",
+       "running",
+       "running",
+       "running"
+      ],
+      "count": 2465,
+      "planted": false
+     },
+     {
+      "thing": "shopping",
+      "shapes": [
+       "pending.by.run",
+       "running"
+      ],
+      "count": 2346,
+      "planted": true
+     },
+     {
+      "thing": "socials",
+      "shapes": [
+       "running",
+       "succeeded"
+      ],
+      "count": 2576,
+      "planted": false
+     }
+    ]
+   }
+  }
+ },
+ "seconds": 174.2
+}

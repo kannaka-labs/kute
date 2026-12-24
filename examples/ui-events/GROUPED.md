@@ -65,7 +65,8 @@ counts those that cover events of two workflows.
 ## What it does not do
 
 * **It does not rank.** Planted patterns are no nearer the top of the
-  list. The plain counter still finds all 108 exactly. That is KUT-05.
+  list. The plain counter still finds all 108 exactly. See "The order of
+  the list".
 * **At 4,096 the grouped vocabulary learns whole workflows by heart.** It
   stops at 2,862 tokens because nothing is left to join: the 30,033
   training workflows become 30,033 tokens, one each. That is also why it
@@ -117,6 +118,73 @@ encoded only with the limit that rule chose.
   runs are planted ones, and none of the first 10.
 
 For these reasons `kute train` has no default limit for grouped records.
+
+## The order of the list
+
+`kute discover` lists by support times cohesion. That fills the top with
+versions of one habit, `running running`, `running running running`, each
+counted as if the others were not there. `--rank-on` takes validation
+events and asks what each run saves there **beyond those before it**, in
+bits, after paying once for its dictionary entry. A run or a symbol seen
+`c` times in training costs `log2(N / (c + 1))`; nothing is tuned. A run has
+to be used in two validation workflows. Runs that save nothing more follow
+in the old order.
+
+`ranking.py` lists the same training events in four orders. The first 100
+of each, on four corpora of 200,000 training events:
+
+| seed | order | exactly planted | hold a planted one | different planted ones held | test events inside a run |
+|---:|---|---:|---:|---:|---:|
+| 1 | counter | 11 | 33 | 11 of 108 | 0.779 |
+| 1 | counter, 2 and 3 only | 19 | 35 | 19 of 108 | 0.828 |
+| 1 | evidence | 10 | 31 | 11 of 108 | 0.808 |
+| 1 | **savings** | 22 | 43 | 39 of 108 | 0.858 |
+| 2 | counter | 11 | 33 | 11 of 110 | 0.778 |
+| 2 | counter, 2 and 3 only | 19 | 35 | 19 of 110 | 0.828 |
+| 2 | evidence | 10 | 32 | 12 of 110 | 0.799 |
+| 2 | **savings** | 21 | 51 | 43 of 110 | 0.846 |
+| 3 | counter | 11 | 33 | 11 of 110 | 0.774 |
+| 3 | counter, 2 and 3 only | 19 | 35 | 19 of 110 | 0.829 |
+| 3 | evidence | 10 | 31 | 11 of 110 | 0.806 |
+| 3 | **savings** | 22 | 50 | 42 of 110 | 0.875 |
+| 4 | counter | 11 | 33 | 11 of 109 | 0.785 |
+| 4 | counter, 2 and 3 only | 18 | 35 | 18 of 109 | 0.837 |
+| 4 | evidence | 10 | 31 | 11 of 109 | 0.806 |
+| 4 | **savings** | 26 | 52 | 46 of 109 | 0.862 |
+
+Seed 1 was used to choose the rule. Seeds 2, 3 and 4 were made after it was
+fixed.
+
+* **The first 100 hold about four times as many different planted patterns**
+  as the old order or the plain counter, 42 to 46 of about 110 on the new
+  seeds, and cover more of the test events. More of them are exactly a
+  planted pattern than in any other order, also when the counter is told
+  that the planted ones are 2 or 3 long.
+* **The first 10 are no better at naming.** At most one is a planted
+  pattern exactly, and two or three hold one. They are the ordinary ways a
+  workflow ends, `running running running succeeded`, which save most
+  because they happen most. They cover 41 to 42% of the test events where
+  the others cover 36 to 39%.
+* **On the small corpus it is a draw.** With 150 validation workflows only
+  about 30 runs earn their entry. In the first 100, 10 to 15 are exactly
+  planted; the counter told the lengths has 17 to 19 and covers as much or
+  more on three of four seeds. See `report-ranking-small.json`.
+* **What saves is not what matters.** A rare failure saves little and comes
+  late. All planted patterns are still somewhere in the list, and the
+  counter still finds each one exactly, which this list does not: a pattern
+  that only ever occurs inside a longer one is listed as the longer one.
+* The four seeds share one generator and its eleven motifs. This says the
+  result is not luck, not that it holds for real events.
+
+Before this rule, on seed 1 only, these were tried: bytes with ids of one or
+two bytes, and bits with fixed costs for a token and an entry, each both
+alone and beyond those before. Ranking each run alone was no better than
+the counter at naming. The two others that count beyond those before held
+more planted patterns in the first 100 (51) with fewer exact ones (0 and
+14) and less of the test events (0.77 and 0.81).
+
+    python -X utf8 examples/ui-events/ranking.py --size full \
+        --kute target/release/kute --glyphs ../spacechild-glyphs --work WORK_DIR
 
 ## Run it
 

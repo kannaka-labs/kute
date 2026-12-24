@@ -1691,6 +1691,36 @@ encoding cut in the same places.
 `EventStream` and the grouped reader are still two readers. `discover`
 turns the second into the first, which keeps its timing report.
 
+## ADR-0063: Patterns can be ordered by what they save on other data
+
+*Proposed. KUTE-RL-01, KUT-05.*
+
+`discover` orders by support times cohesion on the data it searched. The
+list was complete and its top was one habit in many lengths.
+
+* With validation data, `savings::rank_by_savings` takes the pattern that
+  saves the most bits there, marks its places as used, and repeats. A
+  saving is what naming the pattern saves over naming its symbols, minus
+  its dictionary entry. Costs are code lengths from training counts, so
+  there is no constant to choose.
+* A pattern has to be used in two validation records by default, so that
+  one long record cannot make a pattern.
+* It is an order, not a filter. Patterns that save nothing more follow as
+  before. Everything is ranked before the list is cut to `--top`.
+* Data used to rank has helped to choose, so `--holdout` stays separate and
+  both can be given.
+* Without validation data the order is what it was. Measured on made-up
+  data only, and no better on the small corpus, it is not the default.
+* Nested patterns with the same occurrences were already listed once, as
+  the longest. On the measured corpus nothing was dropped without its
+  longer one being listed.
+* Bits, not bytes: bytes depend on which ids happen to be short, and no
+  container for many sequences exists to weigh. The count is an estimate of
+  size, not a measured file.
+
+Gapped pairs are not tokens and keep their order. The Python package, MCP
+and the Studio do not have this yet.
+
 ## Deferred
 
 Import from other tokenizer formats,
