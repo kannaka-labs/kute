@@ -1721,6 +1721,27 @@ list was complete and its top was one habit in many lengths.
 Gapped pairs are not tokens and keep their order. The Python package, MCP
 and the Studio do not have this yet.
 
+## ADR-0064: Three questions about change, measured against stretches
+
+*Proposed. KUTE-RL-01, KUT-04.*
+
+* Order, timing and rate are answered apart. One score for all three says
+  that something is different and not what.
+* Durations are kept as they were read. Bins are a separate file, fitted
+  once for each step, and the vocabulary does not see them: a symbol for
+  every event and bin would multiply the alphabet, and nothing measured
+  here needs it.
+* What is usual comes from stretches of the reference as long as the new
+  stream. The first version drew single workflows at random; it needed far
+  less reference and gave four times the false alarms asked for, because
+  workflows next to each other are alike. A test keeps that from coming
+  back.
+* The rate is judged to each side by itself. Otherwise one stretch in which
+  hardly anything started hides every speed-up.
+* Too short a reference gives no answer, not a weak one.
+* No correction for asking three questions or many windows. It is stated
+  instead, as only the caller knows how many are asked.
+
 ## Deferred
 
 Import from other tokenizer formats,

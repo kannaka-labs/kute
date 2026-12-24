@@ -48,6 +48,7 @@ someone building on it knows what a new release may do to them.
 | `predict`, `kute_discover::predict` | experimental | See `docs/predict.md`. |
 | `shadow` | experimental | See `docs/shadow.md`. |
 | `live`, `kute_discover::watch`, its checkpoint | experimental | See `docs/live.md`. |
+| `events bins`, `events compare`, `kute_discover::change`, the file of bins | experimental | See `docs/grouped.md`. |
 | `events`, the `KUTE-EV1` container, the `kute-events` crate | experimental | See `docs/events.md`. |
 | `events stream`, the `KUTE-ES1` stream | experimental | See `docs/events-stream.md`. |
 | `events group`, `events encode`, `--grouped-schema`, the `grouped-events` adapter, `kute_adapters::grouped` | experimental | See `docs/grouped.md`. |

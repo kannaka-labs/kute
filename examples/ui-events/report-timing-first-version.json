@@ -1,0 +1,371 @@
+{
+ "what": "KUT-04: windows with one thing changed, and which of three questions says so. Made-up data.",
+ "window_workflows": 300,
+ "alpha": 0.01,
+ "bins": 4,
+ "min_count": 20,
+ "source": {
+  "commit": "74f47a316a9e0d03e468dea93d558513485fded6",
+  "tree_has_changes": false
+ },
+ "generator": {
+  "commit": "3f10768ee1916f6a1310742cc8848deb3f790839",
+  "tree_has_changes": false
+ },
+ "kute_sha256": "be1f63b9bb2d7ea720d6533929efc9f0942de496e91fb41f5048cd6b085acb25",
+ "pairs": {
+  "1:2": {
+   "reference_workflows": 30033,
+   "reference_windows": 100,
+   "windows": 100,
+   "bins": {
+    "steps": 193,
+    "steps_seen": 170007,
+    "steps_left_out": 351
+   },
+   "retries_in_new": 0.0892
+  },
+  "2:3": {
+   "reference_workflows": 30036,
+   "reference_windows": 100,
+   "windows": 99,
+   "bins": {
+    "steps": 194,
+    "steps_seen": 169986,
+    "steps_left_out": 409
+   },
+   "retries_in_new": 0.0894
+  },
+  "3:4": {
+   "reference_workflows": 29923,
+   "reference_windows": 99,
+   "windows": 99,
+   "bins": {
+    "steps": 195,
+    "steps_seen": 170078,
+    "steps_left_out": 341
+   },
+   "retries_in_new": 0.0873
+  },
+  "4:1": {
+   "reference_workflows": 29952,
+   "reference_windows": 99,
+   "windows": 100,
+   "bins": {
+    "steps": 195,
+    "steps_seen": 170068,
+    "steps_left_out": 377
+   },
+   "retries_in_new": 0.0875
+  }
+ },
+ "rows": [
+  {
+   "changed": "unchanged",
+   "by": null,
+   "windows": 398,
+   "kute_says": {
+    "order": 17,
+    "timing": 1,
+    "rate": 3,
+    "any": 21
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 4,
+    "rate": 3,
+    "any": 10
+   }
+  },
+  {
+   "changed": "stored in another order",
+   "by": null,
+   "windows": 398,
+   "kute_says": {
+    "order": 17,
+    "timing": 1,
+    "rate": 3,
+    "any": 21
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 4,
+    "rate": 3,
+    "any": 10
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.1,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 36,
+    "rate": 1,
+    "any": 49
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 11,
+    "rate": 1,
+    "any": 15
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.25,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 200,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 84,
+    "rate": 1,
+    "any": 87
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.5,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 200,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 188,
+    "rate": 1,
+    "any": 188
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 2,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 200,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 200,
+    "rate": 1,
+    "any": 200
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.1,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 0,
+    "rate": 1,
+    "any": 14
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 0,
+    "any": 5
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.25,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 0,
+    "rate": 16,
+    "any": 28
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 18,
+    "any": 23
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.5,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 0,
+    "rate": 81,
+    "any": 88
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 91,
+    "any": 94
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 2,
+   "windows": 200,
+   "kute_says": {
+    "order": 13,
+    "timing": 0,
+    "rate": 100,
+    "any": 106
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 197,
+    "any": 197
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.05,
+   "windows": 200,
+   "kute_says": {
+    "order": 12,
+    "timing": 1,
+    "rate": 1,
+    "any": 14
+   },
+   "plain_says": {
+    "order": 13,
+    "timing": 2,
+    "rate": 1,
+    "any": 16
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.1,
+   "windows": 200,
+   "kute_says": {
+    "order": 20,
+    "timing": 1,
+    "rate": 1,
+    "any": 22
+   },
+   "plain_says": {
+    "order": 41,
+    "timing": 4,
+    "rate": 1,
+    "any": 45
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.2,
+   "windows": 200,
+   "kute_says": {
+    "order": 103,
+    "timing": 0,
+    "rate": 1,
+    "any": 104
+   },
+   "plain_says": {
+    "order": 162,
+    "timing": 6,
+    "rate": 1,
+    "any": 165
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.4,
+   "windows": 200,
+   "kute_says": {
+    "order": 200,
+    "timing": 0,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 200,
+    "timing": 13,
+    "rate": 1,
+    "any": 200
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.05,
+   "windows": 200,
+   "kute_says": {
+    "order": 200,
+    "timing": 0,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 1,
+    "any": 6
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.1,
+   "windows": 200,
+   "kute_says": {
+    "order": 200,
+    "timing": 0,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 1,
+    "any": 6
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.2,
+   "windows": 200,
+   "kute_says": {
+    "order": 200,
+    "timing": 0,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 1,
+    "any": 6
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.4,
+   "windows": 200,
+   "kute_says": {
+    "order": 200,
+    "timing": 0,
+    "rate": 1,
+    "any": 200
+   },
+   "plain_says": {
+    "order": 3,
+    "timing": 2,
+    "rate": 1,
+    "any": 6
+   }
+  }
+ ],
+ "seconds": 1261.6
+}

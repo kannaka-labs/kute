@@ -186,6 +186,77 @@ more planted patterns in the first 100 (51) with fewer exact ones (0 and
     python -X utf8 examples/ui-events/ranking.py --size full \
         --kute target/release/kute --glyphs ../spacechild-glyphs --work WORK_DIR
 
+## A change in timing, in rate or in order
+
+`kute events compare` asks three questions about new events: has the order
+changed, the time each step takes, the rate at which workflows start?
+`timing.py` changes exactly one of them in windows of 150 workflows and
+counts which question says so. The reference is another corpus, 200 times
+as long; duration bins are fitted on it. One false alarm in a hundred is
+asked for. The plain rival uses no KUTE: the share of failures, the median
+wait and the starts per hour, judged against the same stretches of the
+reference.
+
+Windows called changed, on seeds 5 to 8:
+
+| what was changed | windows | order | timing | rate | plain: failures | plain: median wait | plain: starts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| unchanged | 797 | 6 | 2 | 14 | 9 | 8 | 11 |
+| stored in another order | 797 | 6 | 2 | 14 | 9 | 8 | 11 |
+| every wait × 1.1 | 400 | 1 | 19 | 9 | 6 | 15 | 7 |
+| every wait × 1.25 | 400 | 1 | 296 | 9 | 6 | 107 | 7 |
+| every wait × 1.5 | 400 | 1 | 400 | 9 | 6 | 321 | 7 |
+| every wait × 2 | 400 | 1 | 400 | 9 | 6 | 395 | 7 |
+| starts × 1.1 | 400 | 1 | 1 | 11 | 6 | 3 | 13 |
+| starts × 1.25 | 400 | 1 | 1 | 31 | 6 | 3 | 34 |
+| starts × 1.5 | 400 | 1 | 1 | 137 | 6 | 3 | 154 |
+| starts × 2 | 400 | 1 | 1 | 358 | 6 | 3 | 360 |
+| more retries, share 0.05 | 400 | 2 | 2 | 9 | 14 | 3 | 7 |
+| more retries, share 0.1 | 400 | 2 | 2 | 9 | 37 | 2 | 7 |
+| more retries, share 0.2 | 400 | 16 | 1 | 9 | 215 | 4 | 7 |
+| more retries, share 0.4 | 400 | 291 | 0 | 9 | 399 | 8 | 7 |
+| two events swapped, share 0.05 | 400 | 393 | 1 | 9 | 6 | 3 | 7 |
+| two events swapped, share 0.1 | 400 | 400 | 1 | 9 | 6 | 3 | 7 |
+| two events swapped, share 0.2 | 400 | 400 | 1 | 9 | 6 | 3 | 7 |
+| two events swapped, share 0.4 | 400 | 400 | 0 | 9 | 6 | 3 | 7 |
+
+* **False alarms are about as rare as asked for.** Eight are expected for
+  each question on the 797 unchanged windows; there were 6, 2 and 14. The
+  rate has more than it should, which may be chance. With three questions,
+  one window in 36 has an alarm of some kind.
+* **Each question answers for itself.** Slower steps move only timing, more
+  starts only the rate, and other orders only the order: the other two stay
+  where they were.
+* **Timing is the clearest gain.** Steps a quarter slower are noticed in 296
+  of 400 windows, where the median wait notices 107, because each step is
+  compared with itself. A tenth slower is mostly missed.
+* **The rate is no better than counting starts**, and both need about twice
+  as many starts to be fairly sure (358 and 360 of 400). Work comes in bursts.
+* **More of something ordinary is mostly missed.** With a fifth of the
+  workflows replaced by ones with a retry, the order question says so in 16 windows of 400;
+  the share of failures says so in 215. It spreads its attention over every
+  step, and someone who knows what to count should count it. A step that
+  never happened before is found at once, and the count of failures cannot
+  see it.
+* **Storing the lines in another order changes nothing.** Every answer was
+  the same to the last digit.
+
+**This is the second version.** The first drew single workflows at random to
+learn what is usual. On seeds 1 to 4, with windows of 300, the order question
+gave 17 false alarms in 398 windows, because workflows of one session
+resemble each other, and the rate missed half of the windows that were twice
+as fast, because one very slow stretch hid them
+(`report-timing-first-version.json`). The present one was settled before
+seeds 5 to 8 were made. The windows changed from 300 to 150 with it, because
+an answer about the rate needs 199 stretches. So the two tables cannot be
+compared line by line.
+
+All of it is made-up data from one generator, whose habits do not drift.
+Real streams change slowly all the time, and will give more alarms.
+
+    python -X utf8 examples/ui-events/timing.py \
+        --kute target/release/kute --glyphs ../spacechild-glyphs --work WORK_DIR
+
 ## Run it
 
     git worktree add --detach ../kute-base 55534fe4eb9c9fe3364a77c8a9ea2025fb48c23f

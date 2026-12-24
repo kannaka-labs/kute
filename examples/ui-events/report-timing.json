@@ -1,0 +1,371 @@
+{
+ "what": "KUT-04: windows with one thing changed, and which of three questions says so. Made-up data.",
+ "window_workflows": 150,
+ "alpha": 0.01,
+ "bins": 4,
+ "min_count": 20,
+ "source": {
+  "commit": "f3bda7f319d0364c0cc26421c3bec47ffd82d9b8",
+  "tree_has_changes": false
+ },
+ "generator": {
+  "commit": "3f10768ee1916f6a1310742cc8848deb3f790839",
+  "tree_has_changes": false
+ },
+ "kute_sha256": "94768e796547a33fae0e08f46707f84a0b0e6f9e9b2bb87089bf2baf25a20da2",
+ "pairs": {
+  "5:6": {
+   "reference_workflows": 29856,
+   "reference_windows": 199,
+   "windows": 199,
+   "bins": {
+    "steps": 200,
+    "steps_seen": 170155,
+    "steps_left_out": 272
+   },
+   "retries_in_new": 0.089
+  },
+  "6:7": {
+   "reference_workflows": 29865,
+   "reference_windows": 199,
+   "windows": 199,
+   "bins": {
+    "steps": 199,
+    "steps_seen": 170138,
+    "steps_left_out": 326
+   },
+   "retries_in_new": 0.0888
+  },
+  "7:8": {
+   "reference_workflows": 29855,
+   "reference_windows": 199,
+   "windows": 200,
+   "bins": {
+    "steps": 198,
+    "steps_seen": 170237,
+    "steps_left_out": 332
+   },
+   "retries_in_new": 0.0873
+  },
+  "8:5": {
+   "reference_workflows": 30103,
+   "reference_windows": 200,
+   "windows": 199,
+   "bins": {
+    "steps": 199,
+    "steps_seen": 169899,
+    "steps_left_out": 283
+   },
+   "retries_in_new": 0.0876
+  }
+ },
+ "rows": [
+  {
+   "changed": "unchanged",
+   "by": null,
+   "windows": 797,
+   "kute_says": {
+    "order": 6,
+    "timing": 2,
+    "rate": 14,
+    "any": 22
+   },
+   "plain_says": {
+    "order": 9,
+    "timing": 8,
+    "rate": 11,
+    "any": 28
+   }
+  },
+  {
+   "changed": "stored in another order",
+   "by": null,
+   "windows": 797,
+   "kute_says": {
+    "order": 6,
+    "timing": 2,
+    "rate": 14,
+    "any": 22
+   },
+   "plain_says": {
+    "order": 9,
+    "timing": 8,
+    "rate": 11,
+    "any": 28
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.1,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 19,
+    "rate": 9,
+    "any": 29
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 15,
+    "rate": 7,
+    "any": 28
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.25,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 296,
+    "rate": 9,
+    "any": 299
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 107,
+    "rate": 7,
+    "any": 119
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 1.5,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 400,
+    "rate": 9,
+    "any": 400
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 321,
+    "rate": 7,
+    "any": 325
+   }
+  },
+  {
+   "changed": "timing",
+   "by": 2,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 400,
+    "rate": 9,
+    "any": 400
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 395,
+    "rate": 7,
+    "any": 395
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.1,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 1,
+    "rate": 11,
+    "any": 13
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 13,
+    "any": 22
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.25,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 1,
+    "rate": 31,
+    "any": 33
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 34,
+    "any": 42
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 1.5,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 1,
+    "rate": 137,
+    "any": 139
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 154,
+    "any": 160
+   }
+  },
+  {
+   "changed": "rate",
+   "by": 2,
+   "windows": 400,
+   "kute_says": {
+    "order": 1,
+    "timing": 1,
+    "rate": 358,
+    "any": 358
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 360,
+    "any": 360
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.05,
+   "windows": 400,
+   "kute_says": {
+    "order": 2,
+    "timing": 2,
+    "rate": 9,
+    "any": 13
+   },
+   "plain_says": {
+    "order": 14,
+    "timing": 3,
+    "rate": 7,
+    "any": 24
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.1,
+   "windows": 400,
+   "kute_says": {
+    "order": 2,
+    "timing": 2,
+    "rate": 9,
+    "any": 13
+   },
+   "plain_says": {
+    "order": 37,
+    "timing": 2,
+    "rate": 7,
+    "any": 45
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.2,
+   "windows": 400,
+   "kute_says": {
+    "order": 16,
+    "timing": 1,
+    "rate": 9,
+    "any": 26
+   },
+   "plain_says": {
+    "order": 215,
+    "timing": 4,
+    "rate": 7,
+    "any": 217
+   }
+  },
+  {
+   "changed": "order, retries",
+   "by": 0.4,
+   "windows": 400,
+   "kute_says": {
+    "order": 291,
+    "timing": 0,
+    "rate": 9,
+    "any": 294
+   },
+   "plain_says": {
+    "order": 399,
+    "timing": 8,
+    "rate": 7,
+    "any": 399
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.05,
+   "windows": 400,
+   "kute_says": {
+    "order": 393,
+    "timing": 1,
+    "rate": 9,
+    "any": 393
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 7,
+    "any": 16
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.1,
+   "windows": 400,
+   "kute_says": {
+    "order": 400,
+    "timing": 1,
+    "rate": 9,
+    "any": 400
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 7,
+    "any": 16
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.2,
+   "windows": 400,
+   "kute_says": {
+    "order": 400,
+    "timing": 1,
+    "rate": 9,
+    "any": 400
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 7,
+    "any": 16
+   }
+  },
+  {
+   "changed": "order, swap",
+   "by": 0.4,
+   "windows": 400,
+   "kute_says": {
+    "order": 400,
+    "timing": 0,
+    "rate": 9,
+    "any": 400
+   },
+   "plain_says": {
+    "order": 6,
+    "timing": 3,
+    "rate": 7,
+    "any": 16
+   }
+  }
+ ],
+ "seconds": 499.3
+}
