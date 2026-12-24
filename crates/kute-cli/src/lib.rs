@@ -16,6 +16,7 @@ pub mod mcp;
 use clap::{Parser, Subcommand, ValueEnum};
 use kute::adapters::grouped::{read_grouped, GroupedEvents, GroupedOptions, GroupedSchema};
 use kute::{vocab, AdapterConfig, Engine, KuteError, Pretokenizer, TokenSequence, TrainingConfig, Version, VocabularyId};
+use kute_discover::change::{self, ChangeParams, DurationBins, Run, Workflow};
 use serde_json::json;
 use std::io::Write;
 use std::path::PathBuf;
@@ -779,6 +780,65 @@ enum EventsAction {
         /// --grouped-schema option of train, discover and live.
         #[arg(long, value_name = "FILE")]
         write_schema: Option<PathBuf>,
+        /// Add the duration bin of every event, from a file written by
+        /// `kute events bins`. The durations stay beside it.
+        #[arg(long, value_name = "FILE", requires = "time_field")]
+        duration_bins: Option<PathBuf>,
+    },
+    /// Fit duration bins, for each step from one event to the next, and
+    /// write them as JSON. Fit on training data; what uses the file never
+    /// changes it.
+    Bins {
+        /// JSON Lines, one event per line.
+        #[arg(long)]
+        input: PathBuf,
+        /// Which events belong together, and their times (docs/grouped.md).
+        #[arg(long, value_name = "FILE")]
+        grouped_schema: PathBuf,
+        /// Take also records that have not reached a closing event.
+        #[arg(long)]
+        allow_open: bool,
+        #[arg(long)]
+        output: PathBuf,
+        /// Bins for a step, each with about as many of its durations.
+        #[arg(long, default_value_t = 4)]
+        bins: usize,
+        /// Leave out steps seen fewer times than this.
+        #[arg(long, default_value_t = 20)]
+        min_count: u64,
+    },
+    /// Say whether new events differ from earlier ones, separately in their
+    /// order, in the time between them and in how fast records start.
+    Compare {
+        /// Earlier events, JSON Lines. Needs many more records than an
+        /// input for an answer about the rate.
+        #[arg(long)]
+        reference: PathBuf,
+        /// New events. Each file is compared on its own.
+        #[arg(long, required = true, num_args = 1..)]
+        input: Vec<PathBuf>,
+        /// Which events belong together (docs/grouped.md).
+        #[arg(long, value_name = "FILE")]
+        grouped_schema: PathBuf,
+        /// Take also records that have not reached a closing event.
+        #[arg(long)]
+        allow_open: bool,
+        /// Bins written by `kute events bins`. Default: fitted on the
+        /// reference, 4 for a step.
+        #[arg(long, value_name = "FILE")]
+        duration_bins: Option<PathBuf>,
+        /// How likely a false alarm may be, for each of the three answers
+        /// on every input.
+        #[arg(long, default_value_t = 0.01)]
+        alpha: f64,
+        /// Random draws behind the order and timing answers.
+        #[arg(long, default_value_t = 999)]
+        draws: u32,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// Steps named under an answer.
+        #[arg(long, default_value_t = 5)]
+        top: usize,
     },
     /// Encode events one record at a time with a vocabulary trained with
     /// --grouped-schema, and show for every token the symbols it stands
@@ -1765,7 +1825,41 @@ pub fn default_output_limit(container_bytes: u64) -> u64 {
     container_bytes.saturating_mul(DEFAULT_OUTPUT_RATIO).clamp(DEFAULT_OUTPUT_FLOOR, DEFAULT_OUTPUT_CEILING)
 }
 
-fn events_group(input: &std::path::Path, output: Option<PathBuf>, schema: &GroupedSchema, options: &GroupedOptions) -> kute::Result<()> {
+/// The records of a grouped file as workflows whose missing events are
+/// neither steps nor edges.
+fn read_workflows(schema: &GroupedSchema, allow_open: bool, path: &std::path::Path) -> kute::Result<Vec<Workflow>> {
+    let grouped = read_grouped(std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(path)?), schema, &GroupedOptions { allow_open, ..GroupedOptions::default() })?;
+    if grouped.records.is_empty() {
+        return Err(KuteError::InvalidInput(format!("{}: no events found", path.display())));
+    }
+    Ok(grouped.records.into_iter().map(|record| {
+        let last = record.slices.len() - 1;
+        record.slices.into_iter().enumerate().map(|(n, slice)| Run {
+            begins: n == 0 && slice.gap_before.is_none(),
+            // A record known to be open has no last event yet.
+            ends: n == last && record.closed != Some(false),
+            symbols: slice.symbols,
+            times: slice.times,
+        }).collect()
+    }).collect())
+}
+
+fn unit_name(schema: &GroupedSchema) -> kute::Result<String> {
+    let unit = schema.time_unit.ok_or_else(|| KuteError::InvalidConfig("the grouped schema names no time field".into()))?;
+    Ok(json!(unit).as_str().unwrap_or_default().to_string())
+}
+
+/// Bins from a file, for durations in the unit of `schema`.
+fn load_bins(path: &std::path::Path, schema: &GroupedSchema) -> kute::Result<DurationBins> {
+    let bins = DurationBins::from_json(&std::fs::read(path)?)?;
+    let unit = unit_name(schema)?;
+    if bins.time_unit != unit {
+        return Err(KuteError::InvalidConfig(format!("the duration bins are in {} and the events in {unit}", bins.time_unit)));
+    }
+    Ok(bins)
+}
+
+fn events_group(input: &std::path::Path, output: Option<PathBuf>, schema: &GroupedSchema, options: &GroupedOptions, bins: Option<&DurationBins>) -> kute::Result<()> {
     let grouped = read_grouped(std::io::BufReader::new(std::fs::File::open(input)?), schema, options)?;
     let mut text = Vec::new();
     for record in &grouped.records {
@@ -1777,7 +1871,12 @@ fn events_group(input: &std::path::Path, output: Option<PathBuf>, schema: &Group
             }
             if schema.time_field.is_some() {
                 line["times"] = json!(slice.times);
-                line["deltas"] = json!(slice.deltas());
+                let deltas = slice.deltas();
+                if let Some(bins) = bins {
+                    // Nothing for the first event, or for a step not fitted.
+                    line["duration_bins"] = (0..deltas.len()).map(|i| json!(i.checked_sub(1).and_then(|before| bins.bin(&slice.symbols[before], &slice.symbols[i], deltas[i])))).collect();
+                }
+                line["deltas"] = json!(deltas);
             }
             if let Some(gap) = slice.gap_before {
                 line["gap_before"] = json!(gap);
@@ -2335,6 +2434,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                 max_open_records,
                 max_bytes,
                 write_schema,
+                duration_bins,
             } => {
                 let schema = GroupedSchema {
                     symbol_field,
@@ -2350,7 +2450,31 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                     schema.validate()?;
                     std::fs::write(path, serde_json::to_vec_pretty(&schema)?)?;
                 }
-                events_group(&input, output, &schema, &options)
+                let bins = duration_bins.map(|path| load_bins(&path, &schema)).transpose()?;
+                events_group(&input, output, &schema, &options, bins.as_ref())
+            }
+            EventsAction::Bins { input, grouped_schema, allow_open, output, bins, min_count } => {
+                let schema = load_grouped_schema(&grouped_schema)?;
+                let unit = unit_name(&schema)?;
+                let fitted = DurationBins::fit(&read_workflows(&schema, allow_open, &input)?, &unit, bins, min_count)?;
+                std::fs::write(&output, serde_json::to_vec_pretty(&fitted)?)?;
+                print(&json!({ "output": output, "time_unit": unit, "workflows": fitted.workflows, "steps": fitted.steps.len(), "steps_seen": fitted.steps_seen, "steps_left_out": fitted.steps_left_out }))
+            }
+            EventsAction::Compare { reference, input, grouped_schema, allow_open, duration_bins, alpha, draws, seed, top } => {
+                let schema = load_grouped_schema(&grouped_schema)?;
+                let earlier = read_workflows(&schema, allow_open, &reference)?;
+                let (bins, fitted_on) = match (duration_bins, schema.time_field.is_some()) {
+                    (Some(path), _) => (Some(load_bins(&path, &schema)?), json!(path)),
+                    (None, true) => (Some(DurationBins::fit(&earlier, &unit_name(&schema)?, 4, 20)?), json!("the reference")),
+                    (None, false) => (None, json!(null)),
+                };
+                let params = ChangeParams { draws, seed, alpha, top };
+                let mut inputs = Vec::new();
+                for path in &input {
+                    let change = change::compare(&earlier, &read_workflows(&schema, allow_open, path)?, bins.as_ref(), &params)?;
+                    inputs.push(json!({ "input": path, "change": change }));
+                }
+                print(&json!({ "reference": reference, "alpha": alpha, "draws": draws, "seed": seed, "time_unit": schema.time_unit, "duration_bins": fitted_on, "inputs": inputs }))
             }
         },
         Command::Signals { action } => match action {
