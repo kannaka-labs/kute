@@ -310,3 +310,34 @@ fn capabilities_lists_everything_registered() {
     assert!(caps["adapters"].as_array().unwrap().iter().all(|a| a["lossless"].is_boolean()));
     assert!(caps["algorithms"].as_array().unwrap().iter().all(|a| a["lossless"].is_boolean()));
 }
+
+#[test]
+fn events_group_keeps_interleaved_workflows_apart() {
+    let dir = workdir("events_group");
+    std::fs::write(dir.join("two-builds.jsonl"), include_str!("../../kute-adapters/tests/fixtures/two-builds.jsonl")).unwrap();
+    let run = |extra: &[&str]| {
+        let mut args = vec!["events", "group", "two-builds.jsonl", "--symbol-field", "event", "--group-field", "session", "--group-field", "workflow"];
+        args.extend(["--sequence-field", "seq", "--sequence-start", "0", "--time-field", "ms", "--time-unit", "ms", "--closing-symbol", "failed"]);
+        args.extend(extra);
+        kute(&dir, &args)
+    };
+    let out = run(&["--closing-symbol", "ready"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let lines: Vec<serde_json::Value> = String::from_utf8(out.stdout).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(
+        lines,
+        [
+            serde_json::json!({"record": {"session": "s", "workflow": "A"}, "slice": 0, "symbols": ["queued", "building", "ready"], "lines": [1, 3, 6], "sequence": [0, 1, 2], "times": [0, 10, 90], "deltas": [0, 10, 80], "closed": true}),
+            serde_json::json!({"record": {"session": "s", "workflow": "B"}, "slice": 0, "symbols": ["queued", "building", "failed"], "lines": [2, 4, 5], "sequence": [0, 1, 2], "times": [1, 11, 31], "deltas": [0, 10, 20], "closed": true}),
+        ]
+    );
+    // Without `ready` as an ending, A is not finished: refused, and no file
+    // is left, unless open records are asked for.
+    let out = run(&["--output", "out.jsonl"]);
+    assert!(!out.status.success() && !dir.join("out.jsonl").exists());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("line 6: record [\"s\",\"A\"] ends without a closing event"));
+    let out = run(&["--allow-open", "--output", "out.jsonl"]);
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!([&report["records"], &report["open_records"], &report["events"]], [2, 1, 6]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -1,0 +1,496 @@
+{
+ "what": "KUT-01 and KUT-02: the published ui-events baseline made again, and the same events read as one record per workflow. Made-up data.",
+ "size": "small",
+ "seed": 1,
+ "baseline": {
+  "source": {
+   "commit": "55534fe4eb9c9fe3364a77c8a9ea2025fb48c23f",
+   "tree_has_changes": false
+  },
+  "version": "kute 0.10.0",
+  "binary_sha256": "24f8a49044712b909b39ce3a0a287fbe7586d7a128e1e5656acebde666385319"
+ },
+ "this": {
+  "source": {
+   "commit": "3561329ba2cbe35a6139ce1595ac32f05125c187",
+   "tree_has_changes": false
+  },
+  "kute_sha256": "9bab6aef1673c7036ce5151aa6bf98479ae3d04d7a822c374ea7c2a2ab2a6f0a",
+  "example_sha256": "60df3dcf5a5052be38ac90f4cb66d640715667320fe2f0fd7638173fa702d869"
+ },
+ "generator": {
+  "commit": "3f10768ee1916f6a1310742cc8848deb3f790839",
+  "tree_has_changes": false
+ },
+ "compiler": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+ "profile": "cargo build --release --locked, no features changed",
+ "machine": {
+  "system": "Windows-11-10.0.22621-SP0",
+  "processor": "Intel64 Family 6 Model 126 Stepping 5, GenuineIntel",
+  "threads": 8
+ },
+ "python": "3.14.3",
+ "node": "v24.13.0",
+ "splits": {
+  "train": {
+   "events": 5002,
+   "bytes": 635228,
+   "sha256": "0aceaf2a03ae22d77a47c295d49f5e428155ccf06c32ae4385b63e89d3220a71",
+   "matches_lock": true
+  },
+  "validation": {
+   "events": 1013,
+   "bytes": 127787,
+   "sha256": "96d48341b69ebfe1e64e05b03ff1e95891cb7002f9b4391d3a67275b3584e4c6",
+   "matches_lock": true
+  },
+  "test": {
+   "events": 1029,
+   "bytes": 129506,
+   "sha256": "c229d769696f7ab1a110b9f88e367ddb9eb7912bdcd7242590c04902414f5c78",
+   "matches_lock": true
+  },
+  "drift": {
+   "events": 2007,
+   "bytes": 255857,
+   "sha256": "8569528fc849337a6239713f6f56c1f893e16612b090f2be6575130b891d255d",
+   "matches_lock": true
+  }
+ },
+ "reproduction": {
+  "compared_with": "report-small-ui-events-branch.json",
+  "figures_that_differ": [],
+  "not_compared": [
+   "peak_memory_bytes",
+   "seconds",
+   "train_peak_memory_bytes",
+   "train_seconds"
+  ]
+ },
+ "reproduced": {
+  "workflow order, 512": {
+   "digest": "sha256:cecb1d221f6266fbe847a5f07bb32752301d97f521e88bed09d271412ec94462",
+   "tokens": 512,
+   "merges": 399
+  },
+  "workflow order, 4096": {
+   "digest": "sha256:d4318b76c0ce6bd297c4a755fffac125ab4a59fc6a8aa6cff37433f62d30cc3a",
+   "tokens": 1473,
+   "merges": 1360
+  },
+  "discover": {
+   "runs": 359,
+   "kinds": {
+    "other: a real run inside one workflow that was not planted by name": 152,
+    "found: is a planted motif": 25,
+    "found: contains a planted motif": 182
+   },
+   "planted_pairs": 52,
+   "planted_pairs_found": 52,
+   "planted_pairs_found_exactly": 25,
+   "planted_pairs_exactly_in_first_n": 6,
+   "motifs_found": [
+    "answered",
+    "asked_queued",
+    "came_back",
+    "cancelled",
+    "dismissed",
+    "pause_resume",
+    "retry",
+    "start"
+   ],
+   "motifs_missed": [
+    "blocked_stopped",
+    "flap",
+    "lost"
+   ],
+   "pairs_missed": [],
+   "count_is": "support: occurrences in the training stream",
+   "seconds": 0.42,
+   "peak_memory_bytes": 7700480,
+   "settings": "--group-field workflow --window 0 --top 5000, other settings default. Two settings tried: --top 500 came first and cut the list off at 500 patterns on the full corpus (63 of 108 planted pairs found)",
+   "shuffled_control": {
+    "patterns": 458,
+    "coverage": 0.8544582167133147
+   },
+   "coverage": 0.9078368652538984,
+   "order_is": "the order kute discover lists them in"
+  },
+  "plain_counts": {
+   "every run of 2 or 3 events seen 5 times or more": {
+    "runs": 239,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 132,
+     "found: is a planted motif": 52,
+     "found: contains a planted motif": 55
+    },
+    "planted_pairs": 52,
+    "planted_pairs_found": 52,
+    "planted_pairs_found_exactly": 52,
+    "planted_pairs_exactly_in_first_n": 9,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "blocked_stopped",
+     "flap",
+     "lost"
+    ],
+    "pairs_missed": []
+   },
+   "the 359 most common runs of 2 to 8 events": {
+    "runs": 359,
+    "kinds": {
+     "other: a real run inside one workflow that was not planted by name": 169,
+     "found: is a planted motif": 38,
+     "found: contains a planted motif": 152
+    },
+    "planted_pairs": 52,
+    "planted_pairs_found": 39,
+    "planted_pairs_found_exactly": 38,
+    "planted_pairs_exactly_in_first_n": 5,
+    "motifs_found": [
+     "answered",
+     "asked_queued",
+     "came_back",
+     "cancelled",
+     "dismissed",
+     "pause_resume",
+     "retry",
+     "start"
+    ],
+    "motifs_missed": [
+     "blocked_stopped",
+     "flap",
+     "lost"
+    ],
+    "pairs_missed": [
+     "art: retry (5)",
+     "experimental: dismissed (5)",
+     "fashion: asked_queued (5)",
+     "investing: answered (7)",
+     "investing: came_back (6)",
+     "investing: dismissed (5)",
+     "learning: dismissed (7)",
+     "learning: retry (5)",
+     "portals: came_back (7)",
+     "portals: pause_resume (5)",
+     "portals: retry (5)",
+     "research: came_back (5)",
+     "shopping: dismissed (5)"
+    ]
+   }
+  }
+ },
+ "runs": {
+  "whole, 512": {
+   "digest": "sha256:cecb1d221f6266fbe847a5f07bb32752301d97f521e88bed09d271412ec94462",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0008732,
+     "sequences": 1,
+     "tokens": 256,
+     "tokens_used_across_a_workflow_edge": 3
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0011812,
+     "sequences": 143,
+     "tokens": 259,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.0152634,
+     "sequences": 1,
+     "tokens": 975,
+     "tokens_used_across_a_workflow_edge": 81
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.016363,
+     "sequences": 768,
+     "tokens": 1059,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 399,
+   "read_seconds": 1.365963,
+   "tokens": 512,
+   "train_seconds": 0.2910077,
+   "training_records": 1,
+   "naming": {
+    "runs": 399,
+    "runs_found_in_no_workflow": 56,
+    "planted_pairs": 52,
+    "planted_pairs_found": 51,
+    "planted_pairs_found_exactly": 27,
+    "planted_in_first_10": 0,
+    "planted_in_first_100": 7
+   },
+   "dictionary_bytes": 2763,
+   "process_seconds": 2.235,
+   "process_peak_memory_bytes": 7946240
+  },
+  "grouped, 512": {
+   "digest": "sha256:f6001e26975f95753294cb42f0c97e7a03fa7b6912c83172596b62b0c5369e54",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0008747,
+     "sequences": 1,
+     "tokens": 247,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0009028,
+     "sequences": 143,
+     "tokens": 247,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.0049811,
+     "sequences": 1,
+     "tokens": 994,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.014223,
+     "sequences": 768,
+     "tokens": 994,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 399,
+   "read_seconds": 0.2069672,
+   "tokens": 512,
+   "train_seconds": 0.0789097,
+   "training_records": 768,
+   "naming": {
+    "runs": 399,
+    "runs_found_in_no_workflow": 0,
+    "planted_pairs": 52,
+    "planted_pairs_found": 52,
+    "planted_pairs_found_exactly": 28,
+    "planted_in_first_10": 0,
+    "planted_in_first_100": 4
+   },
+   "dictionary_bytes": 2773,
+   "process_seconds": 0.576,
+   "process_peak_memory_bytes": 7868416
+  },
+  "whole, 4096": {
+   "digest": "sha256:d4318b76c0ce6bd297c4a755fffac125ab4a59fc6a8aa6cff37433f62d30cc3a",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.000934,
+     "sequences": 1,
+     "tokens": 239,
+     "tokens_used_across_a_workflow_edge": 10
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0009162,
+     "sequences": 143,
+     "tokens": 249,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.0043262,
+     "sequences": 1,
+     "tokens": 107,
+     "tokens_used_across_a_workflow_edge": 70
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.0099705,
+     "sequences": 768,
+     "tokens": 963,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 1360,
+   "read_seconds": 0.483702,
+   "tokens": 1473,
+   "train_seconds": 0.7013109,
+   "training_records": 1,
+   "naming": {
+    "runs": 1360,
+    "runs_found_in_no_workflow": 921,
+    "planted_pairs": 52,
+    "planted_pairs_found": 51,
+    "planted_pairs_found_exactly": 27,
+    "planted_in_first_10": 2,
+    "planted_in_first_100": 2
+   },
+   "dictionary_bytes": 6300,
+   "process_seconds": 2.251,
+   "process_peak_memory_bytes": 19927040
+  },
+  "grouped, 4096": {
+   "digest": "sha256:05422929362337c08baff308a738b17daca8a2c29da611492f93c296c3d4229f",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0202267,
+     "sequences": 1,
+     "tokens": 228,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 1029,
+     "seconds": 0.0110968,
+     "sequences": 143,
+     "tokens": 228,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.053761,
+     "sequences": 1,
+     "tokens": 768,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 5002,
+     "seconds": 0.0226462,
+     "sequences": 768,
+     "tokens": 768,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 625,
+   "read_seconds": 0.1862996,
+   "tokens": 738,
+   "train_seconds": 0.2836871,
+   "training_records": 768,
+   "naming": {
+    "runs": 625,
+    "runs_found_in_no_workflow": 0,
+    "planted_pairs": 52,
+    "planted_pairs_found": 52,
+    "planted_pairs_found_exactly": 28,
+    "planted_in_first_10": 0,
+    "planted_in_first_100": 0
+   },
+   "dictionary_bytes": 3574,
+   "process_seconds": 0.993,
+   "process_peak_memory_bytes": 8753152
+  }
+ },
+ "fixture": {
+  "file": "crates/kute-adapters/tests/fixtures/two-builds.jsonl",
+  "sha256": "cfbc9694868f3c7ba6cd9647d9ee390bbf706f86db3687b49ce7497078c89687",
+  "command": "kute events group two-builds.jsonl --symbol-field event --group-field session --group-field workflow --sequence-field seq --sequence-start 0 --time-field ms --time-unit ms --closing-symbol ready --closing-symbol failed",
+  "output": [
+   {
+    "closed": true,
+    "deltas": [
+     0,
+     10,
+     80
+    ],
+    "lines": [
+     1,
+     3,
+     6
+    ],
+    "record": {
+     "session": "s",
+     "workflow": "A"
+    },
+    "sequence": [
+     0,
+     1,
+     2
+    ],
+    "slice": 0,
+    "symbols": [
+     "queued",
+     "building",
+     "ready"
+    ],
+    "times": [
+     0,
+     10,
+     90
+    ]
+   },
+   {
+    "closed": true,
+    "deltas": [
+     0,
+     10,
+     20
+    ],
+    "lines": [
+     2,
+     4,
+     5
+    ],
+    "record": {
+     "session": "s",
+     "workflow": "B"
+    },
+    "sequence": [
+     0,
+     1,
+     2
+    ],
+    "slice": 0,
+    "symbols": [
+     "queued",
+     "building",
+     "failed"
+    ],
+    "times": [
+     1,
+     11,
+     31
+    ]
+   }
+  ]
+ },
+ "commands": [
+  "grouped_records whole 512 train.grouped.jsonl test.grouped.jsonl vocab/whole-512.kvf",
+  "grouped_records grouped 512 train.grouped.jsonl test.grouped.jsonl vocab/grouped-512.kvf",
+  "grouped_records whole 4096 train.grouped.jsonl test.grouped.jsonl vocab/whole-4096.kvf",
+  "grouped_records grouped 4096 train.grouped.jsonl test.grouped.jsonl vocab/grouped-4096.kvf"
+ ],
+ "missing": {
+  "bytes_on_wire": "no container holds one token sequence per workflow yet, so grouped and ungrouped sizes cannot be compared fairly; token counts are given",
+  "warm_costs": "every run is a new process, and each was run once",
+  "task_metrics": "nothing acts on these tokens yet; naming the planted motifs is the only task",
+  "validation": "nothing was chosen, so the validation and drift streams are only checked against their digests"
+ },
+ "seconds": 38.0
+}

@@ -333,6 +333,7 @@ version = "0.10.0"
 dependencies = [
  "kute-core",
  "kute-types",
+ "serde",
  "serde_json",
 ]
 
