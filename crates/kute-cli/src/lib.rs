@@ -14,6 +14,7 @@ pub mod sign;
 pub mod mcp;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use kute::adapters::grouped::{read_grouped, GroupedOptions, GroupedSchema};
 use kute::{vocab, AdapterConfig, Engine, KuteError, Pretokenizer, TokenSequence, TrainingConfig, Version, VocabularyId};
 use serde_json::json;
 use std::io::Write;
@@ -726,6 +727,49 @@ enum EventsAction {
         /// numbers are stored only in the ways that version knows. Larger.
         #[arg(long)]
         old_format: bool,
+    },
+    /// Read events into one record per entity, in sequence order, and write
+    /// each unbroken run of events as one line. See `docs/grouped.md`.
+    Group {
+        /// JSON Lines, one event per line.
+        input: PathBuf,
+        /// File to write; standard output when absent.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Field holding the event name.
+        #[arg(long, value_name = "FIELD")]
+        symbol_field: String,
+        /// Field naming the record an event belongs to. Repeat it when it
+        /// takes several together, such as a session and a workflow.
+        #[arg(long, value_name = "FIELD", required = true)]
+        group_field: Vec<String>,
+        /// Field holding the place of an event in its record, a whole
+        /// number from 0. Without it the order is that of the lines, and
+        /// missing events cannot be noticed.
+        #[arg(long, value_name = "FIELD")]
+        sequence_field: Option<String>,
+        /// The number every record starts with; a later start is a gap.
+        #[arg(long, value_name = "N", requires = "sequence_field")]
+        sequence_start: Option<u64>,
+        /// Field holding the time, a whole number.
+        #[arg(long, value_name = "FIELD", requires = "time_unit")]
+        time_field: Option<String>,
+        /// What one step of the time is: s, ms, us or ns.
+        #[arg(long, requires = "time_field")]
+        time_unit: Option<String>,
+        /// An event name that ends a record; may be repeated. When given,
+        /// a record that does not end with one is refused.
+        #[arg(long, value_name = "NAME")]
+        closing_symbol: Vec<String>,
+        /// Keep records without a closing event, marked `"closed": false`.
+        #[arg(long, requires = "closing_symbol")]
+        allow_open: bool,
+        /// Refuse an input with more records than this open at once.
+        #[arg(long, default_value_t = 1 << 20)]
+        max_open_records: usize,
+        /// Refuse an input that needs more bytes than this held.
+        #[arg(long, default_value_t = 1 << 30)]
+        max_bytes: u64,
     },
     /// Small messages: the header once, then frames of one or more
     /// events, each with a count and a checksum.
@@ -1560,6 +1604,52 @@ pub fn default_output_limit(container_bytes: u64) -> u64 {
     container_bytes.saturating_mul(DEFAULT_OUTPUT_RATIO).clamp(DEFAULT_OUTPUT_FLOOR, DEFAULT_OUTPUT_CEILING)
 }
 
+fn events_group(input: &std::path::Path, output: Option<PathBuf>, schema: &GroupedSchema, options: &GroupedOptions) -> kute::Result<()> {
+    let grouped = read_grouped(std::io::BufReader::new(std::fs::File::open(input)?), schema, options)?;
+    let mut text = Vec::new();
+    for record in &grouped.records {
+        let key: serde_json::Map<String, serde_json::Value> = schema.group_fields.iter().cloned().zip(record.key.iter().cloned()).collect();
+        for (n, slice) in record.slices.iter().enumerate() {
+            let mut line = json!({ "record": key, "slice": n, "symbols": slice.symbols, "lines": slice.lines });
+            if schema.sequence_field.is_some() {
+                line["sequence"] = json!(slice.sequence);
+            }
+            if schema.time_field.is_some() {
+                line["times"] = json!(slice.times);
+                line["deltas"] = json!(slice.deltas());
+            }
+            if let Some(gap) = slice.gap_before {
+                line["gap_before"] = json!(gap);
+            }
+            if let Some(closed) = record.closed {
+                line["closed"] = json!(closed);
+            }
+            serde_json::to_writer(&mut text, &line)?;
+            text.push(b'\n');
+        }
+    }
+    match output {
+        Some(path) => {
+            std::fs::write(&path, &text)?;
+            print(&json!({
+                "output": path,
+                "schema": schema,
+                "events": grouped.events(),
+                "records": grouped.records.len(),
+                "slices": grouped.slices().count(),
+                "gaps": grouped.slices().filter(|s| s.gap_before.is_some()).count(),
+                "open_records": grouped.records.iter().filter(|r| r.closed == Some(false)).count(),
+            }))
+        }
+        None => {
+            let mut out = std::io::stdout().lock();
+            out.write_all(&text)?;
+            out.flush()?;
+            Ok(())
+        }
+    }
+}
+
 fn events_stream(action: StreamAction) -> kute::Result<()> {
     let limit_of = |given: Option<u64>, size: u64| given.unwrap_or_else(|| default_output_limit(size));
     let told = |e: KuteError, given: Option<u64>, size: u64| name_the_limits(e, &[("--max-bytes", limit_of(given, size), given.is_some())], size);
@@ -2004,6 +2094,32 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
             }
             EventsAction::Inspect { input } => print(&kute_events::header(&std::fs::read(&input)?)?.0),
             EventsAction::Stream { action } => events_stream(action),
+            EventsAction::Group {
+                input,
+                output,
+                symbol_field,
+                group_field,
+                sequence_field,
+                sequence_start,
+                time_field,
+                time_unit,
+                closing_symbol,
+                allow_open,
+                max_open_records,
+                max_bytes,
+            } => {
+                let schema = GroupedSchema {
+                    symbol_field,
+                    group_fields: group_field,
+                    sequence_field,
+                    sequence_start,
+                    time_field,
+                    time_unit: time_unit.as_deref().map(kute::event::TimeUnit::parse).transpose()?,
+                    closing_symbols: closing_symbol,
+                };
+                let options = GroupedOptions { allow_open, max_open_records, max_bytes };
+                events_group(&input, output, &schema, &options)
+            }
         },
         Command::Signals { action } => match action {
             SignalsAction::Pack { input, output, max_error, codec, column, delimiter, skip_lines } => {

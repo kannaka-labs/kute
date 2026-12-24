@@ -20,6 +20,12 @@
 //! canonicalizing it would silently pick one reading. The adapter option
 //! `strict=false` restores the earlier behaviour: last key wins, numbers are
 //! rounded.
+//!
+//! [`grouped`] reads events into one record per workflow, in sequence order.
+//! It is not an adapter in the registry: an adapter turns one document into
+//! one record, and this turns one file into many.
+
+pub mod grouped;
 
 use kute_core::{AdapterCapabilities, ModalityAdapter};
 use kute_types::{AdapterConfig, CanonicalInput, KuteError, Modality, Payload, Result};

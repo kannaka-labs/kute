@@ -1633,6 +1633,38 @@ go; names that cannot be written back exactly stay text; a container
 whose description of a number column was changed is refused; and
 format 1 written with `--old-format` unpacks to the same records.
 
+## ADR-0061: Events are grouped by what they say, in a reader of its own
+
+*Proposed. KUTE-RL-01 of the representation-learning directive of 23
+December 2026, first part (KUT-02).*
+
+Reading a file of events as one sequence is convenient and teaches a
+vocabulary runs that no workflow ever had. `kute_adapters::grouped` reads
+one record per workflow instead, and cuts a record where events are known
+to be missing. `kute events group` is its command.
+
+* It is not a registered adapter. An adapter turns one document into one
+  record, and a vocabulary names its adapter so that encoding goes the
+  same way. One file into many records does not fit that, and bending it
+  would change what existing vocabularies mean.
+* It does not replace `EventStream`, which `discover`, `predict` and
+  `live` read. That reader has one group field, sorts by time and knows
+  no sequence numbers. Changing it would change published figures. The two
+  should become one when grouping goes through the engine (KUT-03).
+* The sequence number orders events, and time is checked against it.
+  Sorting by time would hide a clock that went back.
+* An open record is refused by default only when the caller names the
+  events that close one. Otherwise completeness is reported as unknown.
+* Limits are errors. A record cut at a limit would look like a whole one.
+
+What it costs: the whole input is held in memory, and a caller has to know
+which fields name a record.
+
+Not done here: `kute train`, `encode` and the containers still take one
+sequence, and a vocabulary trained on slices does not yet record that it
+was. A grouped vocabulary applied to an ungrouped sequence still uses
+tokens across workflows; `examples/ui-events/GROUPED.md` counts it.
+
 ## Deferred
 
 Import from other tokenizer formats,

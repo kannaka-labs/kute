@@ -1,0 +1,6 @@
+{"session":"s","workflow":"A","seq":0,"ms":0,"event":"queued"}
+{"session":"s","workflow":"B","seq":0,"ms":1,"event":"queued"}
+{"session":"s","workflow":"A","seq":1,"ms":10,"event":"building"}
+{"session":"s","workflow":"B","seq":1,"ms":11,"event":"building"}
+{"session":"s","workflow":"B","seq":2,"ms":31,"event":"failed"}
+{"session":"s","workflow":"A","seq":2,"ms":90,"event":"ready"}
