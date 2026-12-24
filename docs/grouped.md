@@ -54,7 +54,9 @@ The file holds the same names as the options:
   token span two. From the library, `Engine::encode_records` gives one
   sequence per slice.
 * **`discover`** takes one file, holds out whole records, and leads every
-  example back to its lines (`events.example_lines`).
+  example back to its lines (`events.example_lines`). With `--rank-on FILE`
+  or `--rank-fraction 0.1` it lists first what saves the most on other
+  workflows; `examples/ui-events/GROUPED.md` has what that is worth.
 * **`live`** takes events as they come and keeps no records, so it cannot
   refuse what `events group` refuses. A sequence ends at a closing event,
   at a missing number, and at a number that is not above the last one,

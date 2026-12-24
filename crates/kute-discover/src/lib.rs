@@ -4,6 +4,7 @@
 //! * [`observe`] describes a corpus: size, alphabet, entropy.
 //! * [`discover`] finds contiguous sequences and gapped pairs that occur
 //!   more often than their parts predict, each with support and evidence.
+//! * [`savings::rank_by_savings`] orders them by what they save on other data.
 //! * [`evaluate`] counts the same patterns in held-out data.
 //! * [`shuffled`] builds a control corpus with the same symbol frequencies
 //!   and no order; discovery on it shows what chance alone produces.
@@ -12,6 +13,7 @@
 //! a pattern means or what causes it.
 
 pub mod live;
+pub mod savings;
 pub mod watch;
 pub mod predict;
 

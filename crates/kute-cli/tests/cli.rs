@@ -412,3 +412,46 @@ fn one_grouped_schema_serves_train_encode_discover_and_live() {
     assert_eq!([&totals["gap_ended"], &totals["ended"]], [4, 40]);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn discover_ranks_on_validation_data_however_the_events_are_read() {
+    let dir = workdir("rank_on");
+    // Thirty workflows of the same three shapes, as lines and as events.
+    let shapes = ["ask run run done", "ask run fail ask run done", "note run run done note"];
+    let (mut lines, mut events) = (String::new(), String::new());
+    for w in 0..30usize {
+        lines += &format!("{}\n", shapes[w % 3]);
+        for (n, e) in shapes[w % 3].split(' ').enumerate() {
+            events += &format!("{{\"w\":{w},\"n\":{n},\"e\":\"{e}\"}}\n");
+        }
+    }
+    std::fs::write(dir.join("lines.txt"), &lines).unwrap();
+    std::fs::write(dir.join("events.jsonl"), &events).unwrap();
+    std::fs::write(dir.join("schema.json"), r#"{"symbol_field":"e","group_fields":["w"],"sequence_field":"n"}"#).unwrap();
+    let common = ["--window", "0", "--min-support", "3", "--min-cohesion=-100"];
+    let run = |args: &[&str]| ok(&dir, &[&["discover"], args, &common].concat());
+    let symbols = |r: &serde_json::Value| r["discovery"]["patterns"].as_array().unwrap().iter().map(|p| p["symbols"].to_string()).collect::<Vec<_>>();
+
+    let by_lines = run(&["--lines", "--input", "lines.txt", "--rank-fraction", "0.2", "--holdout-fraction", "0.2"]);
+    let grouped = run(&["--input", "events.jsonl", "--grouped-schema", "schema.json", "--allow-open", "--rank-fraction", "0.2", "--holdout-fraction", "0.2"]);
+    // 6 held out, then a fifth of 24 to rank on.
+    assert_eq!([&by_lines["held_out"]["held_out"]["records"], &by_lines["ranking"]["validation"]["records"], &by_lines["discovery"]["observation"]["records"]], [6, 5, 19]);
+    assert_eq!(symbols(&by_lines), symbols(&grouped));
+    assert_eq!(by_lines["ranking"], grouped["ranking"]);
+    let chosen = by_lines["ranking"]["chosen"].as_array().unwrap();
+    assert!(!chosen.is_empty() && chosen.iter().enumerate().all(|(i, c)| c["pattern"] == i && c["net_bits"].as_f64().unwrap() > 0.0));
+    assert_eq!(grouped["events"]["example_lines"].as_array().unwrap().len(), symbols(&grouped).len());
+
+    // The last groups, whole, or a file; without either, as before.
+    let named = run(&["--input", "events.jsonl", "--symbol-field", "e", "--group-field", "w", "--rank-fraction", "0.4"]);
+    assert_eq!(named["ranking"]["validation"]["records"], 12);
+    let from_file = run(&["--lines", "--input", "lines.txt", "--rank-on", "lines.txt", "--top", "2"]);
+    assert_eq!((from_file["ranking"]["validation"]["records"].as_u64(), symbols(&from_file).len()), (Some(30), 2));
+    let plain = run(&["--lines", "--input", "lines.txt"]);
+    assert!(plain["ranking"].is_null());
+    let few = run(&["--lines", "--input", "lines.txt", "--rank-on", "lines.txt", "--rank-min-records", "31"]);
+    assert_eq!((few["ranking"]["chosen"].as_array().unwrap().len(), symbols(&few)), (0, symbols(&plain)));
+    assert!(fails(&dir, &["discover", "--lines", "--input", "lines.txt", "--rank-on", "lines.txt", "--rank-fraction", "0.2"]).contains("cannot be used with"));
+    assert!(fails(&dir, &["discover", "--lines", "--input", "lines.txt", "--rank-fraction", "1.5"]).contains("between 0 and 1"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
