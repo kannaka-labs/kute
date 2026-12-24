@@ -223,3 +223,40 @@ fn a_slice_reads_back_through_the_events_adapter() {
         assert_eq!(input, slice.input());
     }
 }
+
+#[test]
+fn the_adapter_gives_records_and_refuses_to_join_them() {
+    use kute_adapters::grouped::GroupedEventsAdapter;
+    use kute_core::ModalityAdapter;
+    let schema = GroupedSchema::from_json(br#"{"symbol_field":"event","group_fields":["session","workflow"],"sequence_field":"seq"}"#).unwrap();
+    let config = schema.adapter_config(false).unwrap();
+    let text = include_bytes!("fixtures/two-builds.jsonl");
+    assert_eq!(GroupedEventsAdapter.ingest_records(text, &config).unwrap().len(), 2);
+    let why = GroupedEventsAdapter.ingest(text, &config).unwrap_err().to_string();
+    assert!(why.contains("holds 2 separate runs"), "{why}");
+
+    // What a vocabulary stores does not depend on how the schema was typed.
+    let spaced = kute_types::AdapterConfig::default().with("schema", r#"{ "sequence_field": "seq", "symbol_field": "event", "group_fields": ["session", "workflow"] }"#).with("allow_open", "false");
+    assert_eq!(GroupedEventsAdapter.spec(&spaced), GroupedEventsAdapter.spec(&config));
+
+    // A misspelled key or option is told, not passed over.
+    assert!(GroupedSchema::from_json(br#"{"symbol_field":"event","group_fields":["w"],"closing_symbol":["end"]}"#).is_err());
+    assert!(GroupedEventsAdapter.ingest_records(text, &config.with("alow_open", "true")).is_err());
+}
+
+#[test]
+fn a_split_never_cuts_a_record() {
+    let mut text = String::new();
+    for w in 0..10 {
+        for n in [0, 1, 5, 6] {
+            text += &format!("{{\"w\":{w},\"n\":{n},\"event\":\"e{n}\"}}\n");
+        }
+    }
+    let schema = GroupedSchema::from_json(br#"{"symbol_field":"event","group_fields":["w"],"sequence_field":"n"}"#).unwrap();
+    let all = read_grouped(text.as_bytes(), &schema, &GroupedOptions::default()).unwrap();
+    let (head, tail) = all.split_last(0.25).unwrap();
+    assert_eq!((head.records.len(), tail.records.len(), tail.slices().count()), (8, 2, 4));
+    let stream = tail.event_stream("test").unwrap();
+    let keys: Vec<_> = stream.records.iter().map(|r| r.key.as_deref().unwrap()).collect();
+    assert_eq!(keys, ["[8]", "[8]#1", "[9]", "[9]#1"]);
+}

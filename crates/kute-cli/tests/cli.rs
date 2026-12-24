@@ -341,3 +341,74 @@ fn events_group_keeps_interleaved_workflows_apart() {
     assert_eq!([&report["records"], &report["open_records"], &report["events"]], [2, 1, 6]);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn one_grouped_schema_serves_train_encode_discover_and_live() {
+    let dir = workdir("grouped_schema");
+    // Forty workflows of four events, interleaved two by two; in every
+    // tenth one an event is missing.
+    let mut text = String::new();
+    for pair in 0..20u64 {
+        for n in 0..4u64 {
+            for w in [2 * pair, 2 * pair + 1] {
+                if w % 10 == 0 && n == 2 {
+                    continue;
+                }
+                let name = ["queued", "building", "testing", "ready"][n as usize];
+                text += &format!("{{\"session\":\"s\",\"workflow\":{w},\"seq\":{n},\"ms\":{},\"event\":\"{name}\"}}\n", 100 * pair + 10 * n + w % 2);
+            }
+        }
+    }
+    std::fs::write(dir.join("events.jsonl"), &text).unwrap();
+    let mut group = vec!["events", "group", "events.jsonl", "--output", "slices.jsonl", "--write-schema", "schema.json", "--symbol-field", "event"];
+    group.extend(["--group-field", "session", "--group-field", "workflow", "--sequence-field", "seq", "--time-field", "ms", "--time-unit", "ms", "--closing-symbol", "ready"]);
+    let report = ok(&dir, &group);
+    assert_eq!([&report["records"], &report["slices"], &report["gaps"]], [40, 44, 4]);
+
+    ok(&dir, &["train", "--input", "events.jsonl", "--grouped-schema", "schema.json", "--id", "test:grouped", "--vocab-size", "64", "--max-token-length", "3", "--output", "v.kvf"]);
+    let report = ok(&dir, &["events", "encode", "--vocab", "v.kvf", "--input", "events.jsonl", "--output", "tokens.jsonl"]);
+    assert_eq!([&report["events"], &report["records"], &report["slices"]], [156, 40, 44]);
+    // Every token leads back to lines that hold its events, of one workflow.
+    let source: Vec<serde_json::Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let mut seen = 0;
+    for line in String::from_utf8(read(&dir, "tokens.jsonl")).unwrap().lines() {
+        let line: serde_json::Value = serde_json::from_str(line).unwrap();
+        for token in line["tokens"].as_array().unwrap() {
+            assert!(token["symbols"].as_array().unwrap().len() <= 3);
+            for (symbol, at) in token["symbols"].as_array().unwrap().iter().zip(token["lines"].as_array().unwrap()) {
+                let event = &source[at.as_u64().unwrap() as usize - 1];
+                assert_eq!((symbol, &event["workflow"]), (&event["event"], &line["record"][1]));
+                seen += 1;
+            }
+        }
+    }
+    assert_eq!(seen, 156);
+    // The container holds one sequence, so several workflows are refused.
+    assert!(fails(&dir, &["encode", "--vocab", "v.kvf", "--input", "events.jsonl"]).contains("separate runs of events"));
+
+    let report = ok(&dir, &["discover", "--input", "events.jsonl", "--grouped-schema", "schema.json", "--window", "0", "--min-support", "2", "--min-cohesion=-100", "--holdout-fraction", "0.25"]);
+    let patterns = report["discovery"]["patterns"].as_array().unwrap();
+    let places = report["events"]["example_lines"].as_array().unwrap();
+    assert_eq!((report["events"]["searched"]["records"].as_u64(), patterns.len()), (Some(33), places.len()));
+    for (pattern, places) in patterns.iter().zip(places) {
+        for place in places.as_array().unwrap() {
+            let events: Vec<_> = place["lines"].as_array().unwrap().iter().map(|at| &source[at.as_u64().unwrap() as usize - 1]).collect();
+            assert!(events.iter().all(|e| e["workflow"] == place["record"][1]));
+            assert_eq!(events.iter().map(|e| &e["event"]).collect::<Vec<_>>(), pattern["symbols"].as_array().unwrap().iter().collect::<Vec<_>>());
+        }
+    }
+
+    let live = ["live", "events.jsonl", "--grouped-schema", "schema.json", "--pane", "100000", "--min-support", "1", "--min-cohesion-bits=-100"];
+    let out = kute(&dir, &live);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let lines: Vec<serde_json::Value> = String::from_utf8(out.stdout).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let found: Vec<(Vec<&str>, u64)> = lines[0]["window"]["patterns"].as_array().unwrap().iter()
+        .map(|p| (p["symbols"].as_array().unwrap().iter().map(|s| s.as_str().unwrap()).collect(), p["support"].as_u64().unwrap())).collect();
+    let support = |symbols: &[&str]| found.iter().find(|(s, _)| s == symbols).map_or(0, |(_, n)| *n);
+    // The four with a missing event start alike and are not joined over it.
+    assert_eq!((support(&["queued", "building"]), support(&["queued", "building", "testing", "ready"])), (40, 36));
+    assert!(found.iter().all(|(s, _)| !s.windows(2).any(|w| w == ["building", "ready"] || w[0] == "ready")));
+    let totals = &lines[1]["summary"]["totals"];
+    assert_eq!([&totals["gap_ended"], &totals["ended"]], [4, 40]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

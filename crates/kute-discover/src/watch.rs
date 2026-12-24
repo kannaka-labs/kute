@@ -84,11 +84,17 @@ pub struct WatchParams {
     /// ids are reused (process ids), or whose entities simply stop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idle_ticks: Option<i64>,
+    /// Every event carries its number within its entity, given to
+    /// [`Watch::observe_numbered`]. An event whose number does not follow
+    /// the one before it starts a new sequence: whatever is missing
+    /// between them (lost, late, or never sent) is not counted over.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sequenced: bool,
 }
 
 impl Default for WatchParams {
     fn default() -> Self {
-        Self { live: LiveParams::default(), pane_ticks: 3600, panes: 1, lateness: 0, max_buffered: 100_000, min_support: 5, min_cohesion_bits: 1.0, max_patterns: 100, end_symbols: Vec::new(), idle_ticks: None }
+        Self { live: LiveParams::default(), pane_ticks: 3600, panes: 1, lateness: 0, max_buffered: 100_000, min_support: 5, min_cohesion_bits: 1.0, max_patterns: 100, end_symbols: Vec::new(), idle_ticks: None, sequenced: false }
     }
 }
 
@@ -120,6 +126,11 @@ impl WatchParams {
         Ok(())
     }
 
+    /// Bytes an event's number takes, where numbers are kept.
+    fn number_bytes(&self) -> u64 {
+        if self.sequenced { 8 } else { 0 }
+    }
+
     /// An upper estimate of the bytes of state these bounds allow. A
     /// function of the bounds, not of the stream. With more than one pane
     /// it includes the merged copy of the counts a report builds.
@@ -129,8 +140,8 @@ impl WatchParams {
         let names = l.max_symbols as u64 * (2 * l.max_symbol_bytes as u64 + 2 * MAP_ENTRY);
         let sequences: u64 = (1..=l.max_length as u64).map(|n| l.max_candidates as u64 * (4 * n + MAP_ENTRY + 8)).sum();
         let copies = if self.panes > 1 { 2 * self.panes as u64 } else { 1 };
-        let tails = l.max_entities as u64 * (4 * l.max_length as u64 + MAP_ENTRY + 32);
-        let buffer = self.max_buffered as u64 * 40;
+        let tails = l.max_entities as u64 * (4 * l.max_length as u64 + MAP_ENTRY + 32 + self.number_bytes());
+        let buffer = self.max_buffered as u64 * (40 + self.number_bytes());
         let previous = self.max_patterns as u64 * (96 + l.max_length as u64 * (l.max_symbol_bytes as u64 + 24));
         names + copies * sequences + tails + buffer + previous
     }
@@ -207,9 +218,21 @@ pub struct Totals {
     /// Sequences ended because their entity was idle past `idle_ticks`.
     #[serde(default)]
     pub idle_ended: u64,
+    /// Sequences ended because numbers were missing before the next event.
+    /// Only a sequenced watch counts these two.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub gap_ended: u64,
+    /// Sequences ended because the next event, in time order, had a number
+    /// that was not above the last one.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub disorder_ended: u64,
 }
 
-type Held = Reverse<(i64, u64, u64, u32)>;
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
+type Held = Reverse<(i64, u64, u64, u64, u32)>;
 /// The last report's window start and its patterns, as (content hash, symbols).
 type Previous = (i64, Vec<(String, Vec<String>)>);
 
@@ -219,7 +242,8 @@ pub struct Watch {
     names: Vec<String>,
     index: FxHashMap<String, u32>,
     tails: FxHashMap<u64, Tail>,
-    /// Time, arrival number, entity key, symbol.
+    /// Time, number in its entity (0 unless sequenced), arrival number,
+    /// entity key, symbol.
     buffer: BinaryHeap<Held>,
     watermark: Option<i64>,
     latest: Option<i64>,
@@ -279,6 +303,14 @@ impl Watch {
     /// Take one event. Returns the reports of the windows it closed,
     /// usually none.
     pub fn observe(&mut self, entity: &str, symbol: &str, time: i64) -> Vec<WindowReport> {
+        self.observe_numbered(entity, symbol, time, 0)
+    }
+
+    /// Take one event with its number within its entity. The number is
+    /// used only with [`WatchParams::sequenced`]; there, events with the
+    /// same time are counted in the order of their numbers.
+    pub fn observe_numbered(&mut self, entity: &str, symbol: &str, time: i64, sequence: u64) -> Vec<WindowReport> {
+        let sequence = if self.params.sequenced { sequence } else { 0 };
         let mut out = Vec::new();
         self.totals.arrived += 1;
         if self.watermark.is_some_and(|mark| time < mark) {
@@ -287,12 +319,12 @@ impl Watch {
             return out;
         }
         let id = self.symbol_id(symbol);
-        self.buffer.push(Reverse((time, self.totals.arrived, entity_key(entity), id)));
+        self.buffer.push(Reverse((time, sequence, self.totals.arrived, entity_key(entity), id)));
         let latest = self.latest.map_or(time, |t| t.max(time));
         self.latest = Some(latest);
         let mark = latest.saturating_sub(self.params.lateness);
         let mut mark = self.watermark.map_or(mark, |w| w.max(mark));
-        while let Some(&Reverse((t, _, key, id))) = self.buffer.peek() {
+        while let Some(&Reverse((t, n, _, key, id))) = self.buffer.peek() {
             if t > mark && self.buffer.len() <= self.params.max_buffered {
                 break;
             }
@@ -302,14 +334,14 @@ impl Watch {
                 self.totals.forced_releases += 1;
                 self.pending.1 += 1;
             }
-            self.release(t, key, id, &mut out);
+            self.release(t, n, key, id, &mut out);
         }
         self.watermark = Some(mark);
         out
     }
 
     /// Count one event, in time order.
-    fn release(&mut self, time: i64, key: u64, id: u32, out: &mut Vec<WindowReport>) {
+    fn release(&mut self, time: i64, sequence: u64, key: u64, id: u32, out: &mut Vec<WindowReport>) {
         let q = time.div_euclid(self.params.pane_ticks);
         if self.panes.back().is_none_or(|open| open.index != q) {
             if !self.panes.is_empty() {
@@ -322,6 +354,18 @@ impl Watch {
         self.totals.counted += 1;
         let l = &self.params.live;
         let (max_length, max_candidates, max_entities) = (l.max_length, l.max_candidates, l.max_entities);
+        if self.params.sequenced {
+            if let Some(last) = self.tails.get(&key).map(|tail| tail.last_sequence) {
+                if last.checked_add(1) != Some(sequence) {
+                    self.tails.remove(&key);
+                    if sequence > last {
+                        self.totals.gap_ended += 1;
+                    } else {
+                        self.totals.disorder_ended += 1;
+                    }
+                }
+            }
+        }
         if let Some(idle) = self.params.idle_ticks {
             // Too long since this entity's last event: what comes now is
             // not a continuation of what came then.
@@ -345,9 +389,10 @@ impl Watch {
             self.tails.retain(|_, tail| tail.last_seen > threshold);
             self.pending.2 += (before - self.tails.len()) as u64;
         }
-        let tail = self.tails.entry(key).or_insert_with(|| Tail { recent: VecDeque::with_capacity(max_length), last_seen: 0, last_time: time });
+        let tail = self.tails.entry(key).or_insert_with(|| Tail { recent: VecDeque::with_capacity(max_length), last_seen: 0, last_time: time, last_sequence: sequence });
         tail.last_seen = self.totals.counted;
         tail.last_time = time;
+        tail.last_sequence = sequence;
         if tail.recent.len() == max_length {
             tail.recent.pop_front();
         }
@@ -384,8 +429,8 @@ impl Watch {
     /// open window.
     pub fn finish(mut self) -> (Vec<WindowReport>, Totals) {
         let mut out = Vec::new();
-        while let Some(Reverse((t, _, key, id))) = self.buffer.pop() {
-            self.release(t, key, id, &mut out);
+        while let Some(Reverse((t, n, _, key, id))) = self.buffer.pop() {
+            self.release(t, n, key, id, &mut out);
         }
         if !self.panes.is_empty() {
             out.push(self.report(true));
@@ -397,7 +442,7 @@ impl Watch {
         const MAP_ENTRY: u64 = 48;
         let names: u64 = self.names.iter().map(|n| 2 * n.len() as u64 + 2 * MAP_ENTRY).sum();
         let sequences: u64 = self.panes.iter().flat_map(|p| p.tables.iter().enumerate()).map(|(n, t)| t.counts.len() as u64 * (4 * n as u64 + MAP_ENTRY + 8)).sum();
-        let tails = self.tails.len() as u64 * (4 * self.params.live.max_length as u64 + MAP_ENTRY + 32);
+        let tails = self.tails.len() as u64 * (4 * self.params.live.max_length as u64 + MAP_ENTRY + 32 + self.params.number_bytes());
         let previous: u64 = self.previous.iter().flat_map(|(_, p)| p.iter()).map(|(_, symbols)| 96 + symbols.iter().map(|s| s.len() as u64 + 24).sum::<u64>()).sum();
         names + sequences + tails + self.buffer.len() as u64 * 40 + previous
     }
@@ -483,8 +528,15 @@ impl Watch {
         // Times of last events, in the order of `tails`; kept only when
         // an idle limit needs them, so other checkpoints are unchanged.
         let tail_times: Vec<i64> = if self.params.idle_ticks.is_some() { tails.iter().map(|(k, _, _)| self.tails[k].last_time).collect() } else { Vec::new() };
-        let mut buffer: Vec<(i64, u64, u64, u32)> = self.buffer.iter().map(|held| held.0).collect();
-        buffer.sort_unstable();
+        let mut held: Vec<(i64, u64, u64, u64, u32)> = self.buffer.iter().map(|held| held.0).collect();
+        held.sort_unstable();
+        let buffer = held.iter().map(|&(time, _, arrival, key, id)| (time, arrival, key, id)).collect();
+        // Numbers, in the order of `tails` and of `buffer`.
+        let (tail_numbers, buffer_numbers) = if self.params.sequenced {
+            (tails.iter().map(|(k, _, _)| self.tails[k].last_sequence).collect(), held.iter().map(|h| h.1).collect())
+        } else {
+            (Vec::new(), Vec::new())
+        };
         let panes = self
             .panes
             .iter()
@@ -511,7 +563,9 @@ impl Watch {
             names: self.names[1..].to_vec(),
             tails,
             tail_times,
+            tail_numbers,
             buffer,
+            buffer_numbers,
             watermark: self.watermark,
             latest: self.latest,
             panes,
@@ -546,7 +600,7 @@ impl Watch {
             watch.names.push(name);
         }
         let t = saved.totals;
-        if t.arrived > MAX_EVENTS || t.counted > t.arrived || t.late_dropped > t.arrived || t.forced_releases > t.arrived || t.reports > t.arrived || t.idle_ended > t.counted {
+        if t.arrived > MAX_EVENTS || t.counted > t.arrived || t.late_dropped > t.arrived || t.forced_releases > t.arrived || t.reports > t.arrived || t.idle_ended > t.counted || t.gap_ended > t.counted || t.disorder_ended > t.counted {
             return Err(bad("totals no stream could produce"));
         }
         if saved.pending.0 > t.arrived || saved.pending.1 > t.arrived || saved.pending.2 > t.arrived {
@@ -570,7 +624,12 @@ impl Watch {
         if arrivals.windows(2).any(|w| w[0] == w[1]) {
             return Err(bad("two buffered events share an arrival number"));
         }
-        watch.buffer = saved.buffer.into_iter().map(Reverse).collect();
+        let numbered = |held: usize| if p.sequenced { held } else { 0 };
+        if saved.buffer_numbers.len() != numbered(saved.buffer.len()) || saved.tail_numbers.len() != numbered(saved.tails.len()) {
+            return Err(bad("event numbers do not match the events held"));
+        }
+        let mut numbers = saved.buffer_numbers.into_iter();
+        watch.buffer = saved.buffer.into_iter().map(|(time, arrival, key, id)| Reverse((time, numbers.next().unwrap_or(0), arrival, key, id))).collect();
         if saved.tail_times.len() != if p.idle_ticks.is_some() { saved.tails.len() } else { 0 } {
             return Err(bad("times of last events do not match the entities held"));
         }
@@ -578,13 +637,15 @@ impl Watch {
             return Err(bad("an entity was last seen after the latest event"));
         }
         let mut times = saved.tail_times.into_iter();
+        let mut numbers = saved.tail_numbers.into_iter();
         for (key, recent, last_seen) in saved.tails {
             if recent.len() > l.max_length || recent.iter().any(|&id| id > known) || last_seen > t.counted {
                 return Err(bad("an entity's recent symbols are malformed"));
             }
             // Without an idle limit the time is never read.
             let last_time = times.next().unwrap_or(i64::MAX);
-            if watch.tails.insert(key, Tail { recent: recent.into(), last_seen, last_time }).is_some() {
+            let last_sequence = numbers.next().unwrap_or(0);
+            if watch.tails.insert(key, Tail { recent: recent.into(), last_seen, last_time, last_sequence }).is_some() {
                 return Err(bad("an entity is listed twice"));
             }
         }
@@ -682,7 +743,11 @@ struct Saved {
     tails: Vec<(u64, Vec<u32>, u64)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     tail_times: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tail_numbers: Vec<u64>,
     buffer: Vec<(i64, u64, u64, u32)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    buffer_numbers: Vec<u64>,
     watermark: Option<i64>,
     latest: Option<i64>,
     panes: Vec<SavedPane>,

@@ -9,14 +9,21 @@
    compare every figure with the published report. Differences are listed.
 2. Compare: with `crates/kute/examples/grouped_records.rs`, train on the
    same events read as one sequence and as one record per workflow, and
-   count the tokens that are used across the edge of a workflow.
-3. Trace: the six events of the fixture through `kute events group`.
+   count the tokens that are used across the edge of a workflow. The
+   grouped training is repeated with the events put in order of workflow;
+   the file has them in order of time.
+3. Limit: train on records with a longest token of 2 to 12 events, or
+   none, and take the one with the fewest bytes on the validation events:
+   the compact dictionary, sent once, and the ids. The test events are
+   encoded only with that one.
+4. Trace: the six events of the fixture through `kute events group`.
 
 The corpus is made up (see README.md). WORK must be outside any git
-repository. Nothing here is chosen by looking at the test stream.
+repository. Nothing is chosen by looking at the test stream.
 """
 import argparse
 import collections
+import concurrent.futures
 import json
 import os
 import pathlib
@@ -28,6 +35,7 @@ import time
 import ui_events as ui
 
 SIZES = (512, 4096)
+LIMITS = ("2", "3", "4", "6", "8", "12", "none")
 FIXTURE = pathlib.Path("crates/kute-adapters/tests/fixtures/two-builds.jsonl")
 REPO = pathlib.Path(__file__).resolve().parents[2]
 # What a run took is not expected to repeat.
@@ -106,8 +114,8 @@ def main():
         data = (corpus_dir / f"{name}.jsonl").read_bytes()
         splits[name] = {"events": data.count(b"\n"), "bytes": len(data), "sha256": ui.sha(data), "matches_lock": lock["sizes"][args.size][f"{name}.jsonl"]["sha256"] == ui.sha(data)}
     del data
-    # Only these two are read as events. Validation and drift are checked against their digests and not used.
-    corpus = {name: ui.Stream(corpus_dir / f"{name}.jsonl") for name in ("train", "test")}
+    # The drift stream is checked against its digest and not used.
+    corpus = {name: ui.Stream(corpus_dir / f"{name}.jsonl") for name in ("train", "validation", "test")}
     truth = json.loads((corpus_dir / "truth.json").read_text(encoding="utf-8"))
     train = corpus["train"]
     bench.write("train.workflow.ev.jsonl", ui.event_lines([train.symbols[i] for g in train.by_workflow().values() for i in g]))
@@ -130,31 +138,61 @@ def main():
     changed = differences(ours, theirs)
 
     # 2. Compare.
-    for name in ("train", "test"):
-        s = corpus[name]
-        bench.write(f"{name}.grouped.jsonl", b"".join(ui.canon({"session": r["session"], "workflow": r["workflow"], "t": r["t"], "event": e}) + b"\n" for r, e in zip(s.records, s.symbols)))
+    def selected(stream, order):
+        return b"".join(ui.canon({"session": stream.records[i]["session"], "workflow": stream.records[i]["workflow"], "t": stream.records[i]["t"], "event": stream.symbols[i]}) + b"\n" for i in order)
+
+    for name, s in corpus.items():
+        bench.write(f"{name}.grouped.jsonl", selected(s, range(len(s.records))))
+    sorted_by_workflow = [i for g in train.by_workflow().values() for i in g]
+    bench.write("train.sorted.jsonl", selected(train, sorted_by_workflow))
+    neighbours = lambda order: sum(train.records[a]["workflow"] != train.records[b]["workflow"] for a, b in zip(order, order[1:]))
     example = ui.Bench(args.example, work)
-    commands, runs = [], {}
+    commands = []
+
+    def one(mode, size, limit, source, other):
+        """One vocabulary: its report without the use counts, and its table."""
+        file = f"vocab/{mode}-{size}-{limit}-{source}.kvf"
+        command = [mode, size, limit, f"train.{source}.jsonl", f"{other}.grouped.jsonl", file]
+        done = example.run(*command)
+        commands.append("grouped_records " + " ".join(map(str, command)))
+        result = done.json()
+        used = result["encoding"]["train, read by record" if mode == "grouped" else "train, read as one sequence"]["uses"]
+        for audit in result["encoding"].values():
+            del audit["uses"]
+        result["encoding"] = {name.replace("other", other): audit for name, audit in result["encoding"].items()}
+        tokens = json.loads(bench.read(file))["tokens"]
+        found = sorted(((t["symbols"], used[t["id"]]) for t in tokens if len(t["symbols"]) > 1), key=lambda run: -run[1])
+        compact = bench.run("convert", "--input", file, "--output", file + "b", "--force").json()
+        return {**result, "naming": score(train, truth, found), "dictionary_bytes": compact["output"]["bytes"],
+                "process_seconds": round(done.seconds, 3), "process_peak_memory_bytes": done.peak}, [t["symbols"] for t in tokens]
+
+    runs, both_orders = {}, {}
     for size in SIZES:
-        for mode in ("whole", "grouped"):
-            file = f"vocab/{mode}-{size}.kvf"
-            command = [mode, size, "train.grouped.jsonl", "test.grouped.jsonl", file]
-            done = example.run(*command)
-            commands.append("grouped_records " + " ".join(map(str, command)))
-            result = done.json()
-            used = result["encoding"]["train, read by record" if mode == "grouped" else "train, read as one sequence"]["uses"]
-            tokens = json.loads(bench.read(file))["tokens"]
-            found = sorted(((t["symbols"], used[t["id"]]) for t in tokens if len(t["symbols"]) > 1), key=lambda run: -run[1])
-            compact = bench.run("convert", "--input", file, "--output", file + "b", "--force").json()
-            for audit in result["encoding"].values():
-                del audit["uses"]
-            runs[f"{mode}, {size}"] = {**result, "naming": score(train, truth, found), "dictionary_bytes": compact["output"]["bytes"],
-                                       "process_seconds": round(done.seconds, 3), "process_peak_memory_bytes": done.peak}
-    for size in SIZES:
+        runs[f"whole, {size}"], _ = one("whole", size, "none", "grouped", "test")
         if runs[f"whole, {size}"]["digest"] != made[f"workflow order, {size}"]["digest"]:
             raise SystemExit(f"the library's ungrouped vocabulary of {size} is not the one kute train makes")
+        runs[f"grouped, {size}"], table = one("grouped", size, "none", "grouped", "test")
+        again, other_table = one("grouped", size, "none", "sorted", "test")
+        both_orders[size] = {"same_tokens": table == other_table, "tokens_used_across_a_workflow_edge": {k: v["tokens_used_across_a_workflow_edge"] for k, v in again["encoding"].items() if "by record" in k}}
 
-    # 3. Trace.
+    # 3. Limit. Several at once, so no times are kept.
+    jobs = [(size, limit) for size in SIZES for limit in LIMITS]
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        swept = list(pool.map(lambda job: one("grouped", *job, "grouped", "validation")[0], jobs))
+    sweep, chosen = {}, {}
+    for (size, limit), run in zip(jobs, swept):
+        audit = run["encoding"]["validation, read by record"]
+        sweep.setdefault(size, {})[limit] = {
+            "learned_runs": run["merges"], "runs_that_are_a_whole_training_workflow": run["runs_that_are_a_whole_training_workflow"],
+            "validation_tokens": audit["tokens"], "id_bytes": audit["id_bytes"], "dictionary_bytes": run["dictionary_bytes"],
+            "cost": audit["id_bytes"] + run["dictionary_bytes"], "runs_found_in_no_workflow": run["naming"]["runs_found_in_no_workflow"],
+            "planted_pairs_found": run["naming"]["planted_pairs_found"], "planted_pairs_found_exactly": run["naming"]["planted_pairs_found_exactly"]}
+    for size in SIZES:
+        chosen[size] = min(LIMITS, key=lambda limit: (sweep[size][limit]["cost"], LIMITS.index(limit)))
+        if chosen[size] != "none":
+            runs[f"grouped, {size}, longest {chosen[size]}"], _ = one("grouped", size, chosen[size], "grouped", "test")
+
+    # 4. Trace.
     new = ui.Bench(args.kute, work)
     fixture = (REPO / FIXTURE).read_bytes()
     bench.write("two-builds.jsonl", fixture)
@@ -163,7 +201,7 @@ def main():
     trace = [json.loads(line) for line in new.run("events", "group", "two-builds.jsonl", *flags).out.splitlines()]
 
     report = {
-        "what": "KUT-01 and KUT-02: the published ui-events baseline made again, and the same events read as one record per workflow. Made-up data.",
+        "what": "KUT-01 to KUT-03: the published ui-events baseline made again, and the same events read as one record per workflow. Made-up data.",
         "size": args.size, "seed": lock["seed"],
         "baseline": {"source": source(args.baseline_source), "version": bench.run("--version").out.decode().strip(), "binary_sha256": ui.sha(pathlib.Path(bench.kute).read_bytes())},
         "this": {"source": source(REPO), "kute_sha256": ui.sha(pathlib.Path(new.kute).read_bytes()), "example_sha256": ui.sha(pathlib.Path(example.kute).read_bytes())},
@@ -175,13 +213,14 @@ def main():
         "reproduction": {"compared_with": f"report-{args.size}-ui-events-branch.json", "figures_that_differ": changed, "not_compared": sorted(NOT_COMPARED)},
         "reproduced": ours["vocabularies"] | {"discover": {k: v for k, v in ours["discover"].items() if k != "top"}, "plain_counts": {k: {a: b for a, b in v.items() if a != "top"} for k, v in ours["plain_counts"].items() if isinstance(v, dict)}},
         "runs": runs,
+        "both_orders": {"what": "grouped training on the same events in the order of the file, which is time, and workflow by workflow", "neighbouring_events_of_two_workflows": {"file": neighbours(range(len(train.records))), "by workflow": neighbours(sorted_by_workflow)}, "sizes": both_orders},
+        "limit": {"rule": "fewest bytes on the validation events, the compact dictionary once and every id as a varint; the shorter limit on a tie", "chosen": chosen, "sweep": sweep},
         "fixture": {"file": FIXTURE.as_posix(), "sha256": ui.sha(fixture), "command": "kute events group two-builds.jsonl " + " ".join(flags), "output": trace},
         "commands": commands,
         "missing": {
             "bytes_on_wire": "no container holds one token sequence per workflow yet, so grouped and ungrouped sizes cannot be compared fairly; token counts are given",
             "warm_costs": "every run is a new process, and each was run once",
             "task_metrics": "nothing acts on these tokens yet; naming the planted motifs is the only task",
-            "validation": "nothing was chosen, so the validation and drift streams are only checked against their digests",
         },
         "seconds": round(time.perf_counter() - started, 1),
     }

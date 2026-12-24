@@ -126,9 +126,16 @@ impl Engine {
         // encoded and decoded again. This happens whether or not test
         // vectors are stored in the vocabulary, and nothing of it is kept.
         let mut held: Vec<CanonicalInput> = Vec::new();
-        let mut corpus = FnCorpus(|| match documents()? {
-            Some(doc) => {
-                let input = adapter_impl.ingest(&doc, adapter_config)?;
+        // A document may hold several records, and each is learned from on
+        // its own: nothing is counted across the edge between two.
+        let mut waiting: std::collections::VecDeque<CanonicalInput> = Default::default();
+        let mut corpus = FnCorpus(|| {
+            while waiting.is_empty() {
+                let Some(doc) = documents()? else { return Ok(None) };
+                waiting.extend(adapter_impl.ingest_records(&doc, adapter_config)?);
+            }
+            let input = waiting.pop_front();
+            if let Some(input) = &input {
                 if held.len() < SELF_CHECK_RECORDS && !input.payload.is_empty() {
                     held.push(CanonicalInput {
                         modality: input.modality,
@@ -138,9 +145,8 @@ impl Engine {
                         },
                     });
                 }
-                Ok(Some(input))
             }
-            None => Ok(None),
+            Ok(input)
         });
         let mut vocabulary = tokenizer.train(&mut corpus, config)?;
         for (n, input) in held.iter().enumerate() {
@@ -178,6 +184,9 @@ impl Engine {
         }
         if config.stream_bytes.is_some() && adapter == kute_adapters::JSON {
             return Err(KuteError::InvalidConfig("the json adapter reads whole documents and cannot be streamed in pieces".into()));
+        }
+        if config.stream_bytes.is_some() && adapter == kute_adapters::GROUPED_EVENTS {
+            return Err(KuteError::InvalidConfig("the grouped-events adapter reads whole files: a piece could end in the middle of a workflow".into()));
         }
         // Files are read one at a time, or one piece at a time, so memory
         // does not grow with the size of the corpus.
@@ -222,6 +231,15 @@ impl Engine {
         let vocabulary = tokenizer.vocabulary().ok_or_else(|| KuteError::NotTrained("tokenizer has no vocabulary".into()))?;
         let (adapter, config) = self.adapter_of(vocabulary)?;
         tokenizer.encode(&adapter.ingest(raw, &config)?)
+    }
+
+    /// One token sequence for every record the vocabulary's adapter finds
+    /// in `raw`. No token stands for units of two records. An adapter that
+    /// reads a document as one record gives one sequence.
+    pub fn encode_records(&self, tokenizer: &dyn Tokenizer, raw: &[u8], policy: UnknownPolicy) -> Result<Vec<TokenSequence>> {
+        let vocabulary = tokenizer.vocabulary().ok_or_else(|| KuteError::NotTrained("tokenizer has no vocabulary".into()))?;
+        let (adapter, config) = self.adapter_of(vocabulary)?;
+        adapter.ingest_records(raw, &config)?.par_iter().map(|record| tokenizer.encode_open(record, policy)).collect()
     }
 
     /// Raw bytes to tokens under an explicit policy for unknown symbols.

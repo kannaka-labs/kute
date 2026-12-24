@@ -121,6 +121,8 @@ pub(crate) struct Tail {
     pub(crate) last_seen: u64,
     /// Time of the last event, for a watch with an idle limit; unused here.
     pub(crate) last_time: i64,
+    /// Number of the last event, for a sequenced watch; unused here.
+    pub(crate) last_sequence: u64,
 }
 
 /// A pattern found in the stream so far.
@@ -229,7 +231,7 @@ impl Live {
             self.evict();
         }
         let max_length = self.params.max_length;
-        let tail = self.entities.entry(key).or_insert_with(|| Tail { recent: VecDeque::with_capacity(max_length), last_seen: 0, last_time: 0 });
+        let tail = self.entities.entry(key).or_insert_with(|| Tail { recent: VecDeque::with_capacity(max_length), last_seen: 0, last_time: 0, last_sequence: 0 });
         tail.last_seen = self.events;
         if tail.recent.len() == max_length {
             tail.recent.pop_front();
@@ -361,7 +363,7 @@ impl Live {
             if recent.len() > p.max_length || recent.iter().any(|&id| id > known) || last_seen > saved.events {
                 return Err(bad("an entity's recent symbols are malformed"));
             }
-            if live.entities.insert(key, Tail { recent: recent.into(), last_seen, last_time: 0 }).is_some() {
+            if live.entities.insert(key, Tail { recent: recent.into(), last_seen, last_time: 0, last_sequence: 0 }).is_some() {
                 return Err(bad("an entity is listed twice"));
             }
         }

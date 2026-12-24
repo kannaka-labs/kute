@@ -12,11 +12,56 @@ learned run of events can start in one workflow and end in the next.
         --closing-symbol ready --closing-symbol failed
 
 Stability: **experimental**. The command, its output and the library
-(`kute_adapters::grouped`) may change. It is opt-in: `kute train`,
-`encode`, `discover` and every file format read and write what they did
-before. **`kute train` does not take grouped records yet.** From the
-library, give each slice to `Engine::train` as a document of its own;
-`crates/kute/examples/grouped_records.rs` does that.
+(`kute_adapters::grouped`) may change. It is opt-in: without a grouped
+schema, `kute train`, `encode`, `discover` and `live` do what they did
+before, and no file format has changed.
+
+## Learning and encoding with it
+
+What the options above say can be kept in a file and given to the other
+commands, so that all of them keep the same edges:
+
+    kute events group builds.jsonl ... --output grouped.jsonl --write-schema builds.json
+    kute train --input builds.jsonl --grouped-schema builds.json \
+        --id example:builds --vocab-size 512 --max-token-length 8 --output builds.kvf
+    kute events encode --vocab builds.kvf --input builds.jsonl
+    kute discover --input builds.jsonl --grouped-schema builds.json
+    kute live builds.jsonl --grouped-schema builds.json --pane 60000
+
+The file holds the same names as the options:
+
+```json
+{"symbol_field":"event","group_fields":["session","workflow"],"sequence_field":"seq","sequence_start":0,
+ "time_field":"ms","time_unit":"milliseconds","closing_symbols":["ready","failed"]}
+```
+
+* **`train`** counts inside a slice and nowhere else. The schema is stored
+  in the vocabulary (adapter `grouped-events`), so encoding reads events
+  the same way without being told. KUTE 0.10 and earlier do not know that
+  adapter and refuse to encode with such a vocabulary. Several files are
+  several inputs: a workflow spread over two of them is a record in each.
+  `--stream-bytes` is refused, because a piece could end inside a workflow.
+* **`--max-token-length` matters here.** Records are short, and with a
+  large vocabulary the learner joins whole ones until each is a single
+  token that is of no use for any other. `examples/ui-events/GROUPED.md`
+  shows by how much and how a limit can be chosen.
+* **`events encode`** gives one line per slice, and for each token the
+  events it stands for and the lines they came from. Each slice is decoded
+  again and compared. It is for looking at; it is not a container.
+* **`encode`**, `peer send`, `shadow` and the MCP server make one token
+  sequence for one input. With such a vocabulary they take an input that
+  holds one slice and refuse any other, because joining slices would let a
+  token span two. From the library, `Engine::encode_records` gives one
+  sequence per slice.
+* **`discover`** takes one file, holds out whole records, and leads every
+  example back to its lines (`events.example_lines`).
+* **`live`** takes events as they come and keeps no records, so it cannot
+  refuse what `events group` refuses. A sequence ends at a closing event,
+  at a missing number, and at a number that is not above the last one,
+  and the summary counts the last two (`gap_ended`, `disorder_ended`). An
+  event that is dropped for being late leaves a gap like any other. It
+  knows a record by a 64-bit hash of its key; two records with one hash
+  would be taken for one.
 
 ## An example
 

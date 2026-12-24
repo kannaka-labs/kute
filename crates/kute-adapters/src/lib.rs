@@ -9,6 +9,7 @@
 //! | `json`         | bytes   | no         | parses one JSON document and re-serializes it canonically |
 //! | `jsonl`        | bytes   | no         | canonicalizes each non-empty line |
 //! | `jsonl-events` | symbols | no         | takes one field per line as an event symbol |
+//! | `grouped-events` | symbols | no       | the same, with one record per workflow |
 //!
 //! The JSON adapters keep every value but not the original spacing or key
 //! order: that is the point of canonicalizing, and it is declared as lossy at
@@ -22,8 +23,8 @@
 //! rounded.
 //!
 //! [`grouped`] reads events into one record per workflow, in sequence order.
-//! It is not an adapter in the registry: an adapter turns one document into
-//! one record, and this turns one file into many.
+//! Its adapter gives many records for one document, through
+//! `ingest_records`, and refuses to give them as one.
 
 pub mod grouped;
 
@@ -36,6 +37,7 @@ pub const TEXT: &str = "text";
 pub const JSON: &str = "json";
 pub const JSONL: &str = "jsonl";
 pub const JSONL_EVENTS: &str = "jsonl-events";
+pub const GROUPED_EVENTS: &str = "grouped-events";
 
 /// Register this crate's adapters.
 pub fn register(registry: &mut kute_core::Registry) -> kute_types::Result<()> {
@@ -43,7 +45,8 @@ pub fn register(registry: &mut kute_core::Registry) -> kute_types::Result<()> {
     registry.register_adapter(TEXT, || Box::new(TextAdapter))?;
     registry.register_adapter(JSON, || Box::new(JsonAdapter))?;
     registry.register_adapter(JSONL, || Box::new(JsonlAdapter))?;
-    registry.register_adapter(JSONL_EVENTS, || Box::new(JsonlEventsAdapter))
+    registry.register_adapter(JSONL_EVENTS, || Box::new(JsonlEventsAdapter))?;
+    registry.register_adapter(GROUPED_EVENTS, || Box::new(grouped::GroupedEventsAdapter))
 }
 
 fn bytes_of(input: &CanonicalInput, adapter: &str) -> Result<Vec<u8>> {

@@ -1,6 +1,7 @@
 # kute-adapters
 
-Input adapters for KUTE: `binary`, `text`, `json`, `jsonl` and `jsonl-events`.
+Input adapters for KUTE: `binary`, `text`, `json`, `jsonl`, `jsonl-events` and
+`grouped-events`.
 
 Part of [KUTE](https://github.com/kannaka-labs/kute), the Kannaka Universal Tokenization Engine. Most users
 want the `kute-engine` crate (imported as `kute`) or the `kute-cli` command;

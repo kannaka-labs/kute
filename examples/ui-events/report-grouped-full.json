@@ -1,5 +1,5 @@
 {
- "what": "KUT-01 and KUT-02: the published ui-events baseline made again, and the same events read as one record per workflow. Made-up data.",
+ "what": "KUT-01 to KUT-03: the published ui-events baseline made again, and the same events read as one record per workflow. Made-up data.",
  "size": "full",
  "seed": 1,
  "baseline": {
@@ -12,11 +12,11 @@
  },
  "this": {
   "source": {
-   "commit": "3561329ba2cbe35a6139ce1595ac32f05125c187",
+   "commit": "c9ceb7eb451344072f0cf2da1f5baa19f16df506",
    "tree_has_changes": false
   },
-  "kute_sha256": "9bab6aef1673c7036ce5151aa6bf98479ae3d04d7a822c374ea7c2a2ab2a6f0a",
-  "example_sha256": "60df3dcf5a5052be38ac90f4cb66d640715667320fe2f0fd7638173fa702d869"
+  "kute_sha256": "4e36e1753e6c93bbf6d23134430f3fac84467dbd6d981f3b11d69bf5d72e708d",
+  "example_sha256": "23a77e3af771f3eecfd494359bbcc678a1ab392999f8c43f0f196c393668804e"
  },
  "generator": {
   "commit": "3f10768ee1916f6a1310742cc8848deb3f790839",
@@ -105,8 +105,8 @@
    "motifs_missed": [],
    "pairs_missed": [],
    "count_is": "support: occurrences in the training stream",
-   "seconds": 23.65,
-   "peak_memory_bytes": 62361600,
+   "seconds": 3.5,
+   "peak_memory_bytes": 62394368,
    "settings": "--group-field workflow --window 0 --top 5000, other settings default. Two settings tried: --top 500 came first and cut the list off at 500 patterns on the full corpus (63 of 108 planted pairs found)",
    "shuffled_control": {
     "patterns": 5000,
@@ -195,7 +195,8 @@
     "test, read as one sequence": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0499445,
+     "id_bytes": 8330,
+     "seconds": 0.0196698,
      "sequences": 1,
      "tokens": 4460,
      "tokens_used_across_a_workflow_edge": 87
@@ -203,7 +204,8 @@
     "test, read by record": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0917237,
+     "id_bytes": 11482,
+     "seconds": 0.0335656,
      "sequences": 2980,
      "tokens": 4547,
      "tokens_used_across_a_workflow_edge": 0
@@ -211,7 +213,8 @@
     "train, read as one sequence": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.9316398,
+     "id_bytes": 81822,
+     "seconds": 0.312748,
      "sequences": 1,
      "tokens": 43681,
      "tokens_used_across_a_workflow_edge": 822
@@ -219,16 +222,18 @@
     "train, read by record": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 1.0179853,
+     "id_bytes": 113496,
+     "seconds": 0.2187905,
      "sequences": 30033,
      "tokens": 44503,
      "tokens_used_across_a_workflow_edge": 0
     }
    },
    "merges": 392,
-   "read_seconds": 7.5066296999999995,
+   "read_seconds": 3.0519215,
+   "runs_that_are_a_whole_training_workflow": 123,
    "tokens": 512,
-   "train_seconds": 2.9745866,
+   "train_seconds": 0.8610346,
    "training_records": 1,
    "naming": {
     "runs": 392,
@@ -240,16 +245,17 @@
     "planted_in_first_100": 7
    },
    "dictionary_bytes": 3104,
-   "process_seconds": 13.878,
-   "process_peak_memory_bytes": 96526336
+   "process_seconds": 5.128,
+   "process_peak_memory_bytes": 88150016
   },
   "grouped, 512": {
-   "digest": "sha256:5419906ca4cc7155762ad8c893365b06193fd419de407a6bb72b14e0bf06265a",
+   "digest": "sha256:b08bfda03ae5aa7628314e9e5cb8caa713520ddb21eb0056bd8e61cfb476357e",
    "encoding": {
     "test, read as one sequence": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0392106,
+     "id_bytes": 8401,
+     "seconds": 0.0356477,
      "sequences": 1,
      "tokens": 4492,
      "tokens_used_across_a_workflow_edge": 0
@@ -257,7 +263,8 @@
     "test, read by record": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0335391,
+     "id_bytes": 11379,
+     "seconds": 0.0257533,
      "sequences": 2980,
      "tokens": 4492,
      "tokens_used_across_a_workflow_edge": 0
@@ -265,7 +272,8 @@
     "train, read as one sequence": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.6145155,
+     "id_bytes": 82729,
+     "seconds": 0.3001196,
      "sequences": 1,
      "tokens": 44043,
      "tokens_used_across_a_workflow_edge": 0
@@ -273,16 +281,18 @@
     "train, read by record": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.4220809,
+     "id_bytes": 112759,
+     "seconds": 0.3171204,
      "sequences": 30033,
      "tokens": 44043,
      "tokens_used_across_a_workflow_edge": 0
     }
    },
    "merges": 392,
-   "read_seconds": 6.4202231,
+   "read_seconds": 4.4561147,
+   "runs_that_are_a_whole_training_workflow": 129,
    "tokens": 512,
-   "train_seconds": 2.0514256,
+   "train_seconds": 3.0843844,
    "training_records": 30033,
    "naming": {
     "runs": 392,
@@ -293,9 +303,9 @@
     "planted_in_first_10": 0,
     "planted_in_first_100": 6
    },
-   "dictionary_bytes": 3102,
-   "process_seconds": 11.688,
-   "process_peak_memory_bytes": 100978688
+   "dictionary_bytes": 3171,
+   "process_seconds": 8.595,
+   "process_peak_memory_bytes": 130899968
   },
   "whole, 4096": {
    "digest": "sha256:7849039a02c847c6a7b92bff6e80e24fef235c936f1fcfa65006500db51616f5",
@@ -303,7 +313,8 @@
     "test, read as one sequence": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0293016,
+     "id_bytes": 5320,
+     "seconds": 0.0319571,
      "sequences": 1,
      "tokens": 2674,
      "tokens_used_across_a_workflow_edge": 466
@@ -311,7 +322,8 @@
     "test, read by record": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0444418,
+     "id_bytes": 9243,
+     "seconds": 0.0349553,
      "sequences": 2980,
      "tokens": 3149,
      "tokens_used_across_a_workflow_edge": 0
@@ -319,7 +331,8 @@
     "train, read as one sequence": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.4209886,
+     "id_bytes": 47938,
+     "seconds": 0.3606449,
      "sequences": 1,
      "tokens": 23970,
      "tokens_used_across_a_workflow_edge": 6560
@@ -327,16 +340,18 @@
     "train, read by record": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.36106,
+     "id_bytes": 91905,
+     "seconds": 0.4239329,
      "sequences": 30033,
      "tokens": 31008,
      "tokens_used_across_a_workflow_edge": 0
     }
    },
    "merges": 3976,
-   "read_seconds": 3.722557,
+   "read_seconds": 3.3391492,
+   "runs_that_are_a_whole_training_workflow": 1161,
    "tokens": 4096,
-   "train_seconds": 1.9267946,
+   "train_seconds": 1.9185539,
    "training_records": 1,
    "naming": {
     "runs": 3976,
@@ -348,16 +363,17 @@
     "planted_in_first_100": 0
    },
    "dictionary_bytes": 15343,
-   "process_seconds": 7.704,
-   "process_peak_memory_bytes": 104845312
+   "process_seconds": 7.122,
+   "process_peak_memory_bytes": 95625216
   },
   "grouped, 4096": {
-   "digest": "sha256:fa1d7c31fb77d6b5b8894799076a3502dc83a8cd0fa3c8409781a312639a4125",
+   "digest": "sha256:bd399e535af6378785cbcb88e74753c16afecd537372e65bbcd4b858a9bd43a0",
    "encoding": {
     "test, read as one sequence": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0332688,
+     "id_bytes": 6143,
+     "seconds": 0.022836,
      "sequences": 1,
      "tokens": 3078,
      "tokens_used_across_a_workflow_edge": 0
@@ -365,7 +381,8 @@
     "test, read by record": {
      "decode_errors": 0,
      "events": 20018,
-     "seconds": 0.0342917,
+     "id_bytes": 9121,
+     "seconds": 0.0326813,
      "sequences": 2980,
      "tokens": 3078,
      "tokens_used_across_a_workflow_edge": 0
@@ -373,7 +390,8 @@
     "train, read as one sequence": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.3612311,
+     "id_bytes": 60069,
+     "seconds": 0.3347747,
      "sequences": 1,
      "tokens": 30033,
      "tokens_used_across_a_workflow_edge": 0
@@ -381,16 +399,18 @@
     "train, read by record": {
      "decode_errors": 0,
      "events": 200040,
-     "seconds": 0.410689,
+     "id_bytes": 90099,
+     "seconds": 0.317118,
      "sequences": 30033,
      "tokens": 30033,
      "tokens_used_across_a_workflow_edge": 0
     }
    },
    "merges": 2742,
-   "read_seconds": 4.5246205,
+   "read_seconds": 3.17964,
+   "runs_that_are_a_whole_training_workflow": 1975,
    "tokens": 2862,
-   "train_seconds": 1.4433235,
+   "train_seconds": 2.4981807,
    "training_records": 30033,
    "naming": {
     "runs": 2742,
@@ -401,9 +421,317 @@
     "planted_in_first_10": 0,
     "planted_in_first_100": 0
    },
-   "dictionary_bytes": 11755,
-   "process_seconds": 8.264,
-   "process_peak_memory_bytes": 103215104
+   "dictionary_bytes": 11827,
+   "process_seconds": 6.833,
+   "process_peak_memory_bytes": 130650112
+  },
+  "grouped, 512, longest 12": {
+   "digest": "sha256:c574e4dde1a971d6c5b016a16dcae1cb66a5749f9b7dd59ab99da35ac76e04cf",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 20018,
+     "id_bytes": 8397,
+     "seconds": 0.0244807,
+     "sequences": 1,
+     "tokens": 4490,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 20018,
+     "id_bytes": 11375,
+     "seconds": 0.0398402,
+     "sequences": 2980,
+     "tokens": 4490,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 200040,
+     "id_bytes": 82769,
+     "seconds": 0.4198938,
+     "sequences": 1,
+     "tokens": 44063,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 200040,
+     "id_bytes": 112799,
+     "seconds": 0.3998466,
+     "sequences": 30033,
+     "tokens": 44063,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 392,
+   "read_seconds": 2.923215,
+   "runs_that_are_a_whole_training_workflow": 128,
+   "tokens": 512,
+   "train_seconds": 6.5695936,
+   "training_records": 30033,
+   "naming": {
+    "runs": 392,
+    "runs_found_in_no_workflow": 0,
+    "planted_pairs": 108,
+    "planted_pairs_found": 79,
+    "planted_pairs_found_exactly": 39,
+    "planted_in_first_10": 0,
+    "planted_in_first_100": 6
+   },
+   "dictionary_bytes": 3174,
+   "process_seconds": 10.848,
+   "process_peak_memory_bytes": 130936832
+  },
+  "grouped, 4096, longest 6": {
+   "digest": "sha256:ed8e052eb38e4e767ded225b152bbad7730d2b3f54afe3db99ce9ef16a7c9d54",
+   "encoding": {
+    "test, read as one sequence": {
+     "decode_errors": 0,
+     "events": 20018,
+     "id_bytes": 9006,
+     "seconds": 0.0195655,
+     "sequences": 1,
+     "tokens": 4683,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "test, read by record": {
+     "decode_errors": 0,
+     "events": 20018,
+     "id_bytes": 11984,
+     "seconds": 0.0180516,
+     "sequences": 2980,
+     "tokens": 4683,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read as one sequence": {
+     "decode_errors": 0,
+     "events": 200040,
+     "id_bytes": 89841,
+     "seconds": 0.2315241,
+     "sequences": 1,
+     "tokens": 46494,
+     "tokens_used_across_a_workflow_edge": 0
+    },
+    "train, read by record": {
+     "decode_errors": 0,
+     "events": 200040,
+     "id_bytes": 119871,
+     "seconds": 0.1890996,
+     "sequences": 30033,
+     "tokens": 46494,
+     "tokens_used_across_a_workflow_edge": 0
+    }
+   },
+   "merges": 943,
+   "read_seconds": 2.2309146,
+   "runs_that_are_a_whole_training_workflow": 302,
+   "tokens": 1063,
+   "train_seconds": 2.2315119,
+   "training_records": 30033,
+   "naming": {
+    "runs": 943,
+    "runs_found_in_no_workflow": 0,
+    "planted_pairs": 108,
+    "planted_pairs_found": 105,
+    "planted_pairs_found_exactly": 57,
+    "planted_in_first_10": 0,
+    "planted_in_first_100": 4
+   },
+   "dictionary_bytes": 5317,
+   "process_seconds": 5.152,
+   "process_peak_memory_bytes": 131067904
+  }
+ },
+ "both_orders": {
+  "what": "grouped training on the same events in the order of the file, which is time, and workflow by workflow",
+  "neighbouring_events_of_two_workflows": {
+   "file": 139489,
+   "by workflow": 30032
+  },
+  "sizes": {
+   "512": {
+    "same_tokens": true,
+    "tokens_used_across_a_workflow_edge": {
+     "test, read by record": 0,
+     "train, read by record": 0
+    }
+   },
+   "4096": {
+    "same_tokens": true,
+    "tokens_used_across_a_workflow_edge": {
+     "test, read by record": 0,
+     "train, read by record": 0
+    }
+   }
+  }
+ },
+ "limit": {
+  "rule": "fewest bytes on the validation events, the compact dictionary once and every id as a varint; the shorter limit on a tie",
+  "chosen": {
+   "512": "12",
+   "4096": "6"
+  },
+  "sweep": {
+   "512": {
+    "2": {
+     "learned_runs": 148,
+     "runs_that_are_a_whole_training_workflow": 0,
+     "validation_tokens": 11863,
+     "id_bytes": 18555,
+     "dictionary_bytes": 1987,
+     "cost": 20542,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 68,
+     "planted_pairs_found_exactly": 68
+    },
+    "3": {
+     "learned_runs": 308,
+     "runs_that_are_a_whole_training_workflow": 14,
+     "validation_tokens": 8691,
+     "id_bytes": 16960,
+     "dictionary_bytes": 2709,
+     "cost": 19669,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 83,
+     "planted_pairs_found_exactly": 68
+    },
+    "4": {
+     "learned_runs": 392,
+     "runs_that_are_a_whole_training_workflow": 52,
+     "validation_tokens": 6886,
+     "id_bytes": 14605,
+     "dictionary_bytes": 3126,
+     "cost": 17731,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 88,
+     "planted_pairs_found_exactly": 54
+    },
+    "6": {
+     "learned_runs": 392,
+     "runs_that_are_a_whole_training_workflow": 98,
+     "validation_tokens": 5087,
+     "id_bytes": 12593,
+     "dictionary_bytes": 3146,
+     "cost": 15739,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 82,
+     "planted_pairs_found_exactly": 43
+    },
+    "8": {
+     "learned_runs": 392,
+     "runs_that_are_a_whole_training_workflow": 116,
+     "validation_tokens": 4601,
+     "id_bytes": 11715,
+     "dictionary_bytes": 3162,
+     "cost": 14877,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 81,
+     "planted_pairs_found_exactly": 39
+    },
+    "12": {
+     "learned_runs": 392,
+     "runs_that_are_a_whole_training_workflow": 128,
+     "validation_tokens": 4434,
+     "id_bytes": 11316,
+     "dictionary_bytes": 3174,
+     "cost": 14490,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 79,
+     "planted_pairs_found_exactly": 39
+    },
+    "none": {
+     "learned_runs": 392,
+     "runs_that_are_a_whole_training_workflow": 129,
+     "validation_tokens": 4437,
+     "id_bytes": 11322,
+     "dictionary_bytes": 3171,
+     "cost": 14493,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 79,
+     "planted_pairs_found_exactly": 39
+    }
+   },
+   "4096": {
+    "2": {
+     "learned_runs": 148,
+     "runs_that_are_a_whole_training_workflow": 0,
+     "validation_tokens": 11863,
+     "id_bytes": 18555,
+     "dictionary_bytes": 1984,
+     "cost": 20539,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 68,
+     "planted_pairs_found_exactly": 68
+    },
+    "3": {
+     "learned_runs": 308,
+     "runs_that_are_a_whole_training_workflow": 14,
+     "validation_tokens": 8691,
+     "id_bytes": 16960,
+     "dictionary_bytes": 2708,
+     "cost": 19668,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 83,
+     "planted_pairs_found_exactly": 68
+    },
+    "4": {
+     "learned_runs": 492,
+     "runs_that_are_a_whole_training_workflow": 67,
+     "validation_tokens": 6846,
+     "id_bytes": 14560,
+     "dictionary_bytes": 3506,
+     "cost": 18066,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 96,
+     "planted_pairs_found_exactly": 57
+    },
+    "6": {
+     "learned_runs": 943,
+     "runs_that_are_a_whole_training_workflow": 302,
+     "validation_tokens": 4620,
+     "id_bytes": 11948,
+     "dictionary_bytes": 5317,
+     "cost": 17265,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 105,
+     "planted_pairs_found_exactly": 57
+    },
+    "8": {
+     "learned_runs": 1382,
+     "runs_that_are_a_whole_training_workflow": 679,
+     "validation_tokens": 3742,
+     "id_bytes": 10453,
+     "dictionary_bytes": 7037,
+     "cost": 17490,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 107,
+     "planted_pairs_found_exactly": 53
+    },
+    "12": {
+     "learned_runs": 2169,
+     "runs_that_are_a_whole_training_workflow": 1409,
+     "validation_tokens": 3175,
+     "id_bytes": 9341,
+     "dictionary_bytes": 9904,
+     "cost": 19245,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 108,
+     "planted_pairs_found_exactly": 52
+    },
+    "none": {
+     "learned_runs": 2742,
+     "runs_that_are_a_whole_training_workflow": 1975,
+     "validation_tokens": 3096,
+     "id_bytes": 9185,
+     "dictionary_bytes": 11827,
+     "cost": 21012,
+     "runs_found_in_no_workflow": 0,
+     "planted_pairs_found": 108,
+     "planted_pairs_found_exactly": 52
+    }
+   }
   }
  },
  "fixture": {
@@ -480,16 +808,33 @@
   ]
  },
  "commands": [
-  "grouped_records whole 512 train.grouped.jsonl test.grouped.jsonl vocab/whole-512.kvf",
-  "grouped_records grouped 512 train.grouped.jsonl test.grouped.jsonl vocab/grouped-512.kvf",
-  "grouped_records whole 4096 train.grouped.jsonl test.grouped.jsonl vocab/whole-4096.kvf",
-  "grouped_records grouped 4096 train.grouped.jsonl test.grouped.jsonl vocab/grouped-4096.kvf"
+  "grouped_records whole 512 none train.grouped.jsonl test.grouped.jsonl vocab/whole-512-none-grouped.kvf",
+  "grouped_records grouped 512 none train.grouped.jsonl test.grouped.jsonl vocab/grouped-512-none-grouped.kvf",
+  "grouped_records grouped 512 none train.sorted.jsonl test.grouped.jsonl vocab/grouped-512-none-sorted.kvf",
+  "grouped_records whole 4096 none train.grouped.jsonl test.grouped.jsonl vocab/whole-4096-none-grouped.kvf",
+  "grouped_records grouped 4096 none train.grouped.jsonl test.grouped.jsonl vocab/grouped-4096-none-grouped.kvf",
+  "grouped_records grouped 4096 none train.sorted.jsonl test.grouped.jsonl vocab/grouped-4096-none-sorted.kvf",
+  "grouped_records grouped 512 4 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-4-grouped.kvf",
+  "grouped_records grouped 512 3 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-3-grouped.kvf",
+  "grouped_records grouped 512 2 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-2-grouped.kvf",
+  "grouped_records grouped 512 6 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-6-grouped.kvf",
+  "grouped_records grouped 512 8 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-8-grouped.kvf",
+  "grouped_records grouped 512 12 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-12-grouped.kvf",
+  "grouped_records grouped 512 none train.grouped.jsonl validation.grouped.jsonl vocab/grouped-512-none-grouped.kvf",
+  "grouped_records grouped 4096 2 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-2-grouped.kvf",
+  "grouped_records grouped 4096 3 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-3-grouped.kvf",
+  "grouped_records grouped 4096 4 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-4-grouped.kvf",
+  "grouped_records grouped 4096 6 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-6-grouped.kvf",
+  "grouped_records grouped 4096 8 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-8-grouped.kvf",
+  "grouped_records grouped 4096 12 train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-12-grouped.kvf",
+  "grouped_records grouped 4096 none train.grouped.jsonl validation.grouped.jsonl vocab/grouped-4096-none-grouped.kvf",
+  "grouped_records grouped 512 12 train.grouped.jsonl test.grouped.jsonl vocab/grouped-512-12-grouped.kvf",
+  "grouped_records grouped 4096 6 train.grouped.jsonl test.grouped.jsonl vocab/grouped-4096-6-grouped.kvf"
  ],
  "missing": {
   "bytes_on_wire": "no container holds one token sequence per workflow yet, so grouped and ungrouped sizes cannot be compared fairly; token counts are given",
   "warm_costs": "every run is a new process, and each was run once",
-  "task_metrics": "nothing acts on these tokens yet; naming the planted motifs is the only task",
-  "validation": "nothing was chosen, so the validation and drift streams are only checked against their digests"
+  "task_metrics": "nothing acts on these tokens yet; naming the planted motifs is the only task"
  },
- "seconds": 200.6
+ "seconds": 263.9
 }

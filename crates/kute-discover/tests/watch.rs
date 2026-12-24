@@ -206,7 +206,7 @@ fn old_windows_are_forgotten_and_state_stays_inside_its_bound() {
         min_cohesion_bits: 1.0,
         max_patterns: 50,
         end_symbols: Vec::new(),
-        idle_ticks: None,
+        idle_ticks: None, sequenced: false,
     };
     let bound = tight.state_bytes_bound();
     let mut watch = Watch::new(tight).unwrap();
@@ -491,4 +491,96 @@ fn an_idle_limit_stops_joins_across_a_reused_id_and_frees_the_silent_first() {
     doc["tail_times"][0] = serde_json::json!(i64::MAX);
     assert!(Watch::restore(&serde_json::to_vec(&doc).unwrap()).is_err());
     assert!(Watch::new(WatchParams { idle_ticks: Some(0), ..WatchParams::default() }).is_err());
+}
+
+/// Workflows of A B C D, every event numbered, with their own times.
+fn numbered(workflows: u64) -> Vec<(String, &'static str, i64, u64)> {
+    let names = ["A", "B", "C", "D"];
+    (0..workflows * 4).map(|i| (format!("w{}", i / 4), names[(i % 4) as usize], i as i64, i % 4)).collect()
+}
+
+fn support(reports: &[WindowReport], symbols: &[&str]) -> u64 {
+    reports.iter().flat_map(|r| &r.patterns).filter(|p| p.symbols == symbols).map(|p| p.support).sum()
+}
+
+#[test]
+fn a_sequenced_watch_never_counts_over_a_missing_event() {
+    // C is lost on the way in every second workflow. B and D never follow
+    // one another in any workflow.
+    let mut events = numbered(200);
+    let mut n = 0;
+    events.retain(|e| {
+        n += (e.1 == "C") as u64;
+        e.1 != "C" || n % 2 == 0
+    });
+    let base = WatchParams { min_cohesion_bits: -100.0, ..params(1_000_000, 1, 0) };
+    let count = |sequenced: bool| {
+        let mut watch = Watch::new(WatchParams { sequenced, ..base.clone() }).unwrap();
+        let mut reports = Vec::new();
+        for (entity, symbol, time, number) in &events {
+            reports.extend(watch.observe_numbered(entity, symbol, *time, *number));
+        }
+        let (rest, totals) = watch.finish();
+        reports.extend(rest);
+        (reports, totals)
+    };
+    // A sequence that a longer one holds equally often is left to that one.
+    let (joined, totals) = count(false);
+    assert_eq!((support(&joined, &["A", "B", "D"]), totals.gap_ended), (100, 0));
+    let (cut, totals) = count(true);
+    assert_eq!((totals.gap_ended, totals.disorder_ended), (100, 0));
+    assert!(cut.iter().flat_map(|r| &r.patterns).all(|p| !p.symbols.windows(2).any(|w| w == ["B", "D"])));
+    assert_eq!((support(&cut, &["A", "B"]), support(&cut, &["A", "B", "C", "D"])), (200, 100));
+}
+
+#[test]
+fn a_sequenced_watch_orders_equal_times_by_number_and_cuts_what_disagrees() {
+    let watch = || Watch::new(WatchParams { sequenced: true, min_support: 1, min_cohesion_bits: -100.0, ..params(100, 1, 10) }).unwrap();
+    let mut a = watch();
+    for (symbol, number) in [("C", 2), ("A", 0), ("B", 1)] {
+        a.observe_numbered("w", symbol, 5, number);
+    }
+    let (reports, totals) = a.finish();
+    assert_eq!((support(&reports, &["A", "B", "C"]), totals.disorder_ended), (1, 0));
+    // A repeated number, and a number that goes back as time goes on: the
+    // events are counted and joined to nothing before them.
+    let mut b = watch();
+    for (symbol, time, number) in [("A", 1, 0), ("B", 2, 1), ("B", 3, 1), ("A", 4, 0)] {
+        b.observe_numbered("w", symbol, time, number);
+    }
+    let (reports, totals) = b.finish();
+    assert_eq!((support(&reports, &["A", "B"]), support(&reports, &["B", "B"]), support(&reports, &["B", "A"])), (1, 0, 0));
+    assert_eq!(totals.disorder_ended, 2);
+}
+
+#[test]
+fn a_sequenced_checkpoint_carries_the_numbers() {
+    let mut events = numbered(100);
+    events.retain(|e| e.2 % 7 != 0);
+    let settings = WatchParams { sequenced: true, ..params(50, 2, 9) };
+    let all = |cut: Option<usize>| {
+        let mut watch = Watch::new(settings.clone()).unwrap();
+        let mut reports = Vec::new();
+        for (i, (entity, symbol, time, number)) in events.iter().enumerate() {
+            if cut == Some(i) {
+                watch = Watch::restore(&watch.checkpoint().unwrap()).unwrap();
+            }
+            reports.extend(watch.observe_numbered(entity, symbol, *time, *number));
+        }
+        let (rest, totals) = watch.finish();
+        reports.extend(rest);
+        (reports, totals)
+    };
+    let straight = all(None);
+    assert!(straight.1.gap_ended > 0);
+    for cut in (0..events.len()).step_by(13) {
+        assert_eq!(all(Some(cut)), straight, "restored at event {cut}");
+    }
+    let mut watch = Watch::new(settings).unwrap();
+    watch.observe_numbered("w", "A", 1, 0);
+    watch.observe_numbered("w", "B", 20, 1);
+    let mut saved: serde_json::Value = serde_json::from_slice(&watch.checkpoint().unwrap()).unwrap();
+    assert_eq!((&saved["tail_numbers"], &saved["buffer_numbers"]), (&serde_json::json!([0]), &serde_json::json!([1])));
+    saved["tail_numbers"] = serde_json::json!([]);
+    assert!(Watch::restore(&serde_json::to_vec(&saved).unwrap()).is_err());
 }
