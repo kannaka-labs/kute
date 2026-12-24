@@ -455,3 +455,46 @@ fn discover_ranks_on_validation_data_however_the_events_are_read() {
     assert!(fails(&dir, &["discover", "--lines", "--input", "lines.txt", "--rank-fraction", "1.5"]).contains("between 0 and 1"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn events_bins_and_compare_tell_timing_from_order() {
+    let dir = workdir("events_change");
+    // Workflows of three events, one started every 100, steps of 10 to 19.
+    let events = |from: usize, n: usize, slow: usize, last: &str| {
+        let mut lines = Vec::new();
+        for w in from..from + n {
+            let (a, b) = (slow * (10 + w * 7 % 10), slow * (10 + w * 3 % 10));
+            for (seq, (ms, e)) in [(0, "queued"), (a, "building"), (a + b, last)].into_iter().enumerate() {
+                lines.push(format!("{{\"w\":{w},\"seq\":{seq},\"ms\":{},\"e\":\"{e}\"}}\n", 100 * w + ms));
+            }
+        }
+        lines
+    };
+    let write = |name: &str, lines: Vec<String>| std::fs::write(dir.join(name), lines.concat()).unwrap();
+    write("before.jsonl", events(0, 6000, 1, "ready"));
+    write("same.jsonl", events(6000, 30, 1, "ready"));
+    // The same events, stored backwards.
+    write("stored.jsonl", events(6000, 30, 1, "ready").into_iter().rev().collect());
+    write("slow.jsonl", events(6000, 30, 2, "ready"));
+    write("other.jsonl", events(6000, 30, 1, "failed"));
+    std::fs::write(dir.join("s.json"), r#"{"symbol_field":"e","group_fields":["w"],"sequence_field":"seq","time_field":"ms","time_unit":"milliseconds"}"#).unwrap();
+
+    let report = ok(&dir, &["events", "bins", "--input", "before.jsonl", "--grouped-schema", "s.json", "--output", "bins.json"]);
+    assert_eq!([&report["workflows"], &report["steps"], &report["steps_seen"]], [6000, 2, 12000]);
+    let compare = ["events", "compare", "--reference", "before.jsonl", "--grouped-schema", "s.json", "--input", "same.jsonl", "stored.jsonl", "slow.jsonl", "other.jsonl"];
+    let report = ok(&dir, &[&compare[..], &["--duration-bins", "bins.json"]].concat());
+    let answers = |i: usize| ["order", "timing", "rate"].map(|q| report["inputs"][i]["change"][q]["changed"].as_bool());
+    assert_eq!(answers(0), [Some(false); 3]);
+    assert_eq!(report["inputs"][0]["change"], report["inputs"][1]["change"]);
+    assert_eq!(answers(2), [Some(false), Some(true), Some(false)]);
+    assert_eq!(answers(3), [Some(true), Some(false), Some(false)]);
+    // Fitted on the reference they are the same bins.
+    assert_eq!(ok(&dir, &compare)["inputs"], report["inputs"]);
+
+    let group = ["events", "group", "slow.jsonl", "--symbol-field", "e", "--group-field", "w", "--sequence-field", "seq", "--time-field", "ms", "--duration-bins", "bins.json", "--time-unit"];
+    let out = kute(&dir, &[&group[..], &["ms"]].concat());
+    let first: serde_json::Value = serde_json::from_slice(out.stdout.split(|b| *b == b'\n').next().unwrap()).unwrap();
+    assert_eq!((&first["duration_bins"], &first["deltas"]), (&serde_json::json!([null, 3, 3]), &serde_json::json!([0, 20, 20])));
+    assert!(fails(&dir, &[&group[..], &["s"]].concat()).contains("are in milliseconds"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -105,6 +105,40 @@ come out as two lines:
   neighbours. The times themselves are still there. With
   `--sequence-start`, a record whose beginning is missing says so too.
 
+## How long steps take, and whether that changed
+
+    kute events bins --input before.jsonl --grouped-schema builds.json --output bins.json
+    kute events compare --reference before.jsonl --input today.jsonl \
+        --grouped-schema builds.json --duration-bins bins.json
+
+* **`bins`** sorts the durations of each step, from one event to the next,
+  into bins that hold about as many each (`--bins`, 4). Fit them on
+  training data; nothing that uses the file changes it. It records the
+  unit, the edges, how often each step was seen and how many were left out
+  for being rare (`--min-count`, 20). Time over missing events is not a
+  step.
+* **`events group --duration-bins bins.json`** adds the bin of every event
+  beside its `deltas`, which stay as they were. Training still sees event
+  names and nothing else.
+* **`compare`** answers three questions for each input, apart from each
+  other: `order` (which event follows which, and which begin and end a
+  record), `timing` (how long each step took) and `rate` (how fast records
+  start). Each has `changed`, a `p_value` and, for the first two, the steps
+  that differ most.
+
+What is usual is learned from the reference, cut into stretches with as many
+records as the input. `changed` is `true` when the input differs more than
+all but `--alpha` (0.01) of them, for each question by itself. So the
+reference has to be long: at 0.01 it needs 99 times the records of the
+input, and 199 times for the rate. With less, `changed` is `null`: there is
+no answer. Give a greater `--alpha`, or a shorter input.
+
+It says that something differs, not that it matters or why. Slow drift that
+is normal for a stream is reported as well. Steps the bins do not have are
+counted (`new_steps_without_bins`) and are the business of `order`. Without
+a time field only `order` is answered, and the stretches follow the order of
+the file. How often it is right and wrong: `examples/ui-events/GROUPED.md`.
+
 ## Records that are not complete
 
 | what | what happens |

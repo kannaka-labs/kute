@@ -6,12 +6,15 @@
 //!   more often than their parts predict, each with support and evidence.
 //! * [`savings::rank_by_savings`] orders them by what they save on other data.
 //! * [`evaluate`] counts the same patterns in held-out data.
+//! * [`change::Reference::compare`] asks whether a stream of workflows has changed in
+//!   order, in timing or in rate.
 //! * [`shuffled`] builds a control corpus with the same symbol frequencies
 //!   and no order; discovery on it shows what chance alone produces.
 //!
 //! A pattern is a regularity in the order of symbols. Nothing here says what
 //! a pattern means or what causes it.
 
+pub mod change;
 pub mod live;
 pub mod savings;
 pub mod watch;
