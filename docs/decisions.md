@@ -1662,8 +1662,9 @@ which fields name a record.
 
 Not done here: `kute train`, `encode` and the containers still take one
 sequence, and a vocabulary trained on slices does not yet record that it
-was. A grouped vocabulary applied to an ungrouped sequence still uses
-tokens across workflows; `examples/ui-events/GROUPED.md` counts it.
+was. A grouped vocabulary applied to an ungrouped sequence can still use a
+token across two workflows. It did not on the made-up events of
+`examples/ui-events/GROUPED.md`, and nothing prevents it.
 
 ## Deferred
 
