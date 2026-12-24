@@ -1266,6 +1266,19 @@ struct DiscoverArgs {
     /// records are held out; otherwise the end of each record.
     #[arg(long)]
     holdout_fraction: Option<f64>,
+    /// Validation data: list first the sequences that save the most there,
+    /// each beyond those before it and after paying for its dictionary
+    /// entry. Without it the order is support times cohesion.
+    #[arg(long, num_args = 1.., conflicts_with = "rank_fraction")]
+    rank_on: Vec<PathBuf>,
+    /// Use this share of the input as validation data for the ranking.
+    /// Taken like --holdout-fraction, from what that leaves.
+    #[arg(long)]
+    rank_fraction: Option<f64>,
+    /// With --rank-on or --rank-fraction: validation records a sequence has
+    /// to be used in.
+    #[arg(long, default_value_t = 2)]
+    rank_min_records: u64,
     #[arg(long, default_value_t = 5)]
     min_support: u64,
     /// Longest contiguous pattern, in symbols.
@@ -1395,17 +1408,25 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
     };
     // Typed events: the symbols go through discovery like any others, and
     // the streams keep their times for the timing pass afterwards.
+    let mut validation_stream: Option<kute::EventStream> = None;
     let grouped = match &args.grouped_schema {
         None => None,
         Some(path) => {
             let schema = load_grouped_schema(path)?;
             let read = |paths: &[PathBuf]| read_grouped_files(&schema, args.allow_open, paths);
             let all = read(&args.input)?;
-            Some(match args.holdout_fraction {
+            let (all, held) = match args.holdout_fraction {
                 _ if !args.holdout.is_empty() => (all, Some(read(&args.holdout)?)),
                 Some(fraction) => all.split_last(fraction).map(|(head, tail)| (head, Some(tail)))?,
                 None => (all, None),
-            })
+            };
+            let (all, validation) = match args.rank_fraction {
+                _ if !args.rank_on.is_empty() => (all, Some(read(&args.rank_on)?)),
+                Some(fraction) => all.split_last(fraction).map(|(head, tail)| (head, Some(tail)))?,
+                None => (all, None),
+            };
+            validation_stream = validation.map(|v| v.event_stream(&args.schema_id)).transpose()?;
+            Some((all, held))
         }
     };
     let mut streams: Option<(kute::EventStream, Option<kute::EventStream>)> = match (&args.symbol_field, &grouped) {
@@ -1413,14 +1434,25 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
         (_, Some((searched, held))) => Some((searched.event_stream(&args.schema_id)?, held.as_ref().map(|h| h.event_stream(&args.schema_id)).transpose()?)),
         (Some(field), None) => {
             let stream = read_events(&args, field, &args.input)?;
-            Some(if !args.holdout.is_empty() {
+            let (stream, held) = if !args.holdout.is_empty() {
                 (stream, Some(read_events(&args, field, &args.holdout)?))
             } else if let Some(fraction) = args.holdout_fraction {
                 let (head, tail) = stream.split_last(fraction)?;
                 (head, Some(tail))
             } else {
                 (stream, None)
-            })
+            };
+            let stream = if !args.rank_on.is_empty() {
+                validation_stream = Some(read_events(&args, field, &args.rank_on)?);
+                stream
+            } else if let Some(fraction) = args.rank_fraction {
+                let (head, tail) = stream.split_last(fraction)?;
+                validation_stream = Some(tail);
+                head
+            } else {
+                stream
+            };
+            Some((stream, held))
         }
     };
     let typed = streams.is_some();
@@ -1433,21 +1465,38 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
         None if args.holdout.is_empty() => None,
         None => Some(read_records(engine, &args, &args.holdout)?),
     };
-    if let Some(fraction) = args.holdout_fraction.filter(|_| !typed) {
+    let split_off_end = |records: &mut Vec<Vec<String>>, fraction: f64| -> kute::Result<Vec<Vec<String>>> {
         if args.lines {
             if !(fraction > 0.0 && fraction < 1.0) {
                 return Err(KuteError::InvalidConfig("the held-out fraction must be between 0 and 1".into()));
             }
             let cut = ((records.len() as f64) * (1.0 - fraction)).round() as usize;
-            held_out = Some(records.split_off(cut.clamp(1, records.len())));
+            Ok(records.split_off(cut.clamp(1, records.len())))
         } else {
-            let (head, tail) = kd::split_holdout(&records, fraction)?;
-            records = head;
-            held_out = Some(tail);
+            let (head, tail) = kd::split_holdout(records, fraction)?;
+            *records = head;
+            Ok(tail)
         }
+    };
+    if let Some(fraction) = args.holdout_fraction.filter(|_| !typed) {
+        held_out = Some(split_off_end(&mut records, fraction)?);
     }
+    let validation = match (&mut validation_stream, args.rank_fraction) {
+        (Some(stream), _) => Some(take_symbols(stream)),
+        (None, Some(fraction)) => Some(split_off_end(&mut records, fraction)?),
+        (None, None) if !args.rank_on.is_empty() => Some(read_records(engine, &args, &args.rank_on)?),
+        (None, None) => None,
+    };
     let start = std::time::Instant::now();
-    let found = kd::discover(&records, &params)?;
+    let (found, ranking) = match &validation {
+        None => (kd::discover(&records, &params)?, None),
+        Some(validation) => {
+            // Everything is ranked before the list is cut.
+            let mut found = kd::discover(&records, &kd::Params { max_patterns: usize::MAX, ..params.clone() })?;
+            let ranking = kd::savings::rank_by_savings(&mut found, &records, validation, args.rank_min_records, params.max_patterns)?;
+            (found, Some(ranking))
+        }
+    };
     let seconds = start.elapsed().as_secs_f64();
     let evaluation = held_out.as_ref().map(|h| kd::evaluate(&found, h)).transpose()?;
     let control = if args.control {
@@ -1496,6 +1545,7 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
         "discover_seconds": seconds,
         "peak_memory_bytes": kute_bench::peak_memory_bytes(),
         "discovery": found,
+        "ranking": ranking,
         "held_out": evaluation,
         "control": control,
         "events": events,
