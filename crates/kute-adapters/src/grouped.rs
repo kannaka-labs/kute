@@ -5,8 +5,9 @@
 //! The `jsonl-events` adapter reads a file as one long sequence. When two
 //! workflows are interleaved in it, or merely follow one another, a learned
 //! run can start in one and end in the other. [`read_grouped`] gives every
-//! workflow a record of its own. It is opt-in: nothing that reads events
-//! today goes through it.
+//! workflow a record of its own, and [`GroupedEventsAdapter`] takes those
+//! records to training and encoding. It is opt-in: a vocabulary trained
+//! through another adapter is not affected.
 //!
 //! * **Membership** is the value of every group field together. Two
 //!   sessions may both have a workflow `A`; those are two records. The
@@ -31,6 +32,9 @@
 //! keeps whole records.
 
 use kute_types::event::{TimeUnit, MAX_EVENT_LINE};
+use kute_core::{AdapterCapabilities, ModalityAdapter};
+use kute_types::event::{EventRecord, EventSchema, EventStream};
+use kute_types::vocab::AdapterSpec;
 use kute_types::{AdapterConfig, CanonicalInput, KuteError, Modality, Payload, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -44,6 +48,7 @@ const SHOWN_VALUE: usize = 40;
 
 /// Which fields say what an event is, where it belongs and when it was.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GroupedSchema {
     /// Field holding the event name: a non-empty string.
     pub symbol_field: String,
@@ -71,6 +76,42 @@ pub struct GroupedSchema {
 }
 
 impl GroupedSchema {
+    /// Read a schema from JSON. A key that is not one of its fields is an
+    /// error, so that a misspelled `closing_symbols` is not passed over.
+    pub fn from_json(text: &[u8]) -> Result<Self> {
+        let schema: Self = serde_json::from_slice(text).map_err(|e| KuteError::InvalidConfig(format!("grouped event schema: {e}")))?;
+        schema.validate()?;
+        Ok(schema)
+    }
+
+    /// The options that make the `grouped-events` adapter read this way.
+    pub fn adapter_config(&self, allow_open: bool) -> Result<AdapterConfig> {
+        let config = AdapterConfig::default().with("schema", &serde_json::to_string(self)?);
+        Ok(if allow_open { config.with("allow_open", "true") } else { config })
+    }
+
+    /// The schema and options held in an adapter configuration.
+    pub fn from_adapter_config(config: &AdapterConfig) -> Result<(Self, GroupedOptions)> {
+        let bad = |why: String| KuteError::InvalidConfig(format!("{} adapter: {why}", crate::GROUPED_EVENTS));
+        if let Some(other) = config.options.keys().find(|k| !["schema", "allow_open"].contains(&k.as_str())) {
+            return Err(bad(format!("unknown option {other:?}")));
+        }
+        let schema = config.get("schema").ok_or_else(|| bad("the option schema is needed".into()))?;
+        let allow_open = match config.get("allow_open") {
+            None | Some("false") => false,
+            Some("true") => true,
+            Some(other) => return Err(bad(format!("allow_open must be true or false, not {other:?}"))),
+        };
+        Ok((Self::from_json(schema.as_bytes())?, GroupedOptions { allow_open, ..GroupedOptions::default() }))
+    }
+
+    /// The fields of one line that this schema names: for a reader that
+    /// takes events as they come and keeps no records.
+    pub fn select(&self, line: &[u8]) -> std::result::Result<SelectedEvent, String> {
+        let (key, event) = select(self, line)?;
+        Ok(SelectedEvent { record: Value::Array(key).to_string(), symbol: event.symbol, sequence: event.sequence, time: event.time })
+    }
+
     pub fn validate(&self) -> Result<()> {
         let bad = |why: &str| Err(KuteError::InvalidConfig(format!("grouped event schema: {why}")));
         if self.group_fields.is_empty() {
@@ -97,6 +138,18 @@ impl GroupedSchema {
         }
         Ok(())
     }
+}
+
+/// One event read on its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SelectedEvent {
+    /// The values of the group fields as a JSON array.
+    pub record: String,
+    pub symbol: String,
+    /// 0 when the schema has no sequence field.
+    pub sequence: u64,
+    /// 0 when the schema has no time field.
+    pub time: i64,
 }
 
 /// What is accepted and how much of it.
@@ -225,6 +278,44 @@ impl GroupedEvents {
         out
     }
 
+    /// The first records and the last `fraction` of them. Records are not
+    /// cut: the slices of one are all on the same side.
+    pub fn split_last(mut self, fraction: f64) -> Result<(Self, Self)> {
+        if !(fraction > 0.0 && fraction < 1.0) {
+            return Err(KuteError::InvalidConfig("the held-out fraction must be between 0 and 1".into()));
+        }
+        if self.records.len() < 2 {
+            return Err(KuteError::InvalidInput("splitting needs at least two records, one for each side".into()));
+        }
+        let cut = ((self.records.len() as f64) * (1.0 - fraction)).round() as usize;
+        let records = self.records.split_off(cut.clamp(1, self.records.len() - 1));
+        let schema = self.schema.clone();
+        Ok((self, Self { schema, records }))
+    }
+
+    /// As an [`EventStream`] with one record per slice, for code that
+    /// takes those. The key is the record's as a JSON array, and the number
+    /// of the slice after the first one.
+    pub fn event_stream(&self, id: &str) -> Result<EventStream> {
+        let mut stream = EventStream::new(EventSchema {
+            id: id.to_string(),
+            version: 1,
+            symbol_field: self.schema.symbol_field.clone(),
+            time_field: self.schema.time_field.clone(),
+            time_unit: self.schema.time_unit,
+            group_field: Some(self.schema.group_fields.join("+")),
+        })?;
+        for record in &self.records {
+            let name = Value::Array(record.key.clone()).to_string();
+            for (n, slice) in record.slices.iter().enumerate() {
+                let key = if n == 0 { name.clone() } else { format!("{name}#{n}") };
+                stream.records.push(EventRecord { key: Some(key), symbols: slice.symbols.clone(), times: slice.times.clone() });
+            }
+        }
+        stream.validate()?;
+        Ok(stream)
+    }
+
     /// The selected fields of every event as canonical JSON Lines, in the
     /// order of the file.
     pub fn selected_jsonl(&self) -> Result<Vec<u8>> {
@@ -247,6 +338,54 @@ impl GroupedEvents {
             out.push(b'\n');
         }
         Ok(out)
+    }
+}
+
+/// The `grouped-events` adapter: every slice is a record of its own.
+///
+/// Options: `schema`, a [`GroupedSchema`] as JSON, and `allow_open`
+/// (default `false`). A document is one input: a workflow whose events are
+/// spread over two documents gives a record in each.
+#[derive(Default)]
+pub struct GroupedEventsAdapter;
+
+impl ModalityAdapter for GroupedEventsAdapter {
+    fn modality(&self) -> Modality {
+        Modality::Events
+    }
+
+    /// Only for a document that holds one slice. Joining several is what
+    /// this adapter exists to prevent.
+    fn ingest(&self, input: &[u8], config: &AdapterConfig) -> Result<CanonicalInput> {
+        let mut records = self.ingest_records(input, config)?;
+        match records.len() {
+            0 => Ok(CanonicalInput { modality: Modality::Events, payload: Payload::Symbols(Vec::new()) }),
+            1 => Ok(records.remove(0)),
+            n => Err(KuteError::Unsupported(format!(
+                "the input holds {n} separate runs of events and this operation makes one token sequence; joining them would let a token span two. Encode them one by one, as kute events encode does"
+            ))),
+        }
+    }
+
+    fn ingest_records(&self, input: &[u8], config: &AdapterConfig) -> Result<Vec<CanonicalInput>> {
+        let (schema, options) = GroupedSchema::from_adapter_config(config)?;
+        Ok(read_grouped(input, &schema, &options)?.slices().map(Slice::input).collect())
+    }
+
+    fn reconstruct(&self, input: &CanonicalInput, config: &AdapterConfig) -> Result<Vec<u8>> {
+        let (schema, _) = GroupedSchema::from_adapter_config(config)?;
+        crate::JsonlEventsAdapter.reconstruct(input, &AdapterConfig::default().with("field", &schema.symbol_field))
+    }
+
+    fn capabilities(&self) -> AdapterCapabilities {
+        crate::caps(crate::GROUPED_EVENTS, Modality::Events, false, "Reads events into one record per workflow, ordered by sequence number and cut where numbers are missing (options: schema, a JSON object; allow_open, default false). Only the event names are given back.")
+    }
+
+    /// The schema is written one way, whatever spacing it was given with,
+    /// so that the same reading gives the same digest.
+    fn spec(&self, config: &AdapterConfig) -> AdapterSpec {
+        let plain = GroupedSchema::from_adapter_config(config).and_then(|(schema, options)| schema.adapter_config(options.allow_open));
+        AdapterSpec { name: crate::GROUPED_EVENTS.to_string(), options: plain.unwrap_or_else(|_| config.clone()).options, lossless: false }
     }
 }
 

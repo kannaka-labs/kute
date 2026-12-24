@@ -14,7 +14,7 @@ pub mod sign;
 pub mod mcp;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use kute::adapters::grouped::{read_grouped, GroupedOptions, GroupedSchema};
+use kute::adapters::grouped::{read_grouped, GroupedEvents, GroupedOptions, GroupedSchema};
 use kute::{vocab, AdapterConfig, Engine, KuteError, Pretokenizer, TokenSequence, TrainingConfig, Version, VocabularyId};
 use serde_json::json;
 use std::io::Write;
@@ -289,11 +289,16 @@ enum Command {
         /// JSON Lines to read; standard input when absent.
         input: Option<PathBuf>,
         /// Field holding the event name.
-        #[arg(long, value_name = "FIELD")]
-        symbol_field: String,
+        #[arg(long, value_name = "FIELD", required_unless_present = "grouped_schema")]
+        symbol_field: Option<String>,
         /// Field holding the time, a whole number of any unit.
-        #[arg(long, value_name = "FIELD")]
-        time_field: String,
+        #[arg(long, value_name = "FIELD", required_unless_present = "grouped_schema")]
+        time_field: Option<String>,
+        /// Take the fields from this JSON file (docs/grouped.md) instead.
+        /// Its closing events end a sequence, and so does a missing
+        /// sequence number. It must name a time field.
+        #[arg(long, value_name = "FILE", conflicts_with_all = ["symbol_field", "time_field", "group_field", "end_on"])]
+        grouped_schema: Option<PathBuf>,
         /// Field naming the entity an event belongs to.
         #[arg(long, value_name = "FIELD")]
         group_field: Option<String>,
@@ -770,6 +775,31 @@ enum EventsAction {
         /// Refuse an input that needs more bytes than this held.
         #[arg(long, default_value_t = 1 << 30)]
         max_bytes: u64,
+        /// Also write what these options say to this file, for the
+        /// --grouped-schema option of train, discover and live.
+        #[arg(long, value_name = "FILE")]
+        write_schema: Option<PathBuf>,
+    },
+    /// Encode events one record at a time with a vocabulary trained with
+    /// --grouped-schema, and show for every token the symbols it stands
+    /// for and the lines they came from. Every record is decoded again and
+    /// compared. The output is for looking at, not a container.
+    Encode {
+        #[arg(long)]
+        vocab: PathBuf,
+        /// JSON Lines, one event per line.
+        #[arg(long)]
+        input: PathBuf,
+        /// File to write; standard output when absent.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// `strict` refuses an event name the vocabulary does not contain,
+        /// `escape` carries it as it is.
+        #[arg(long, default_value = "strict")]
+        unknown: String,
+        /// Take also records that have not reached a closing event.
+        #[arg(long)]
+        allow_open: bool,
     },
     /// Small messages: the header once, then frames of one or more
     /// events, each with a count and a checksum.
@@ -1215,8 +1245,19 @@ struct DiscoverArgs {
     /// Events with the same value form one record.
     #[arg(long, value_name = "FIELD", requires = "symbol_field")]
     group_field: Option<String>,
+    /// Read one record per workflow as this JSON file says
+    /// (docs/grouped.md): by any number of fields, in sequence order, cut
+    /// where events are missing. With --holdout-fraction the last
+    /// records are held out, whole. The report leads every example back
+    /// to its lines.
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["adapter", "adapter_options", "lines", "symbol_field"])]
+    grouped_schema: Option<PathBuf>,
+    /// With --grouped-schema: take also records that have not reached a
+    /// closing event.
+    #[arg(long, requires = "grouped_schema")]
+    allow_open: bool,
     /// Name recorded for this way of reading the events.
-    #[arg(long, default_value = "kute:events:unnamed", requires = "symbol_field")]
+    #[arg(long, default_value = "kute:events:unnamed")]
     schema_id: String,
     /// Files with held-out data to check the patterns against.
     #[arg(long, num_args = 1.., conflicts_with = "holdout_fraction")]
@@ -1275,6 +1316,36 @@ fn read_records(engine: &Engine, args: &DiscoverArgs, paths: &[PathBuf]) -> kute
     Ok(records)
 }
 
+/// One file, so that an event has one line number and a workflow one place.
+fn read_grouped_files(schema: &GroupedSchema, allow_open: bool, paths: &[PathBuf]) -> kute::Result<GroupedEvents> {
+    let mut files = Vec::new();
+    for path in paths {
+        files.extend(kute::collect_files(path)?);
+    }
+    let [file] = &files[..] else {
+        return Err(KuteError::InvalidInput(format!("--grouped-schema takes one file and {} were given; put them together first, so that every event has one line number", files.len())));
+    };
+    let grouped = read_grouped(std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(file)?), schema, &GroupedOptions { allow_open, ..GroupedOptions::default() })?;
+    if grouped.records.is_empty() {
+        return Err(KuteError::InvalidInput("no events found in the input".into()));
+    }
+    Ok(grouped)
+}
+
+/// Where the examples of each pattern are in the source: the record, and
+/// the lines of a contiguous pattern or of the first symbol of a gapped one.
+fn example_lines(grouped: &GroupedEvents, found: &kute_discover::Discovery) -> serde_json::Value {
+    let slices: Vec<(&[serde_json::Value], &kute::adapters::grouped::Slice)> = grouped.records.iter().flat_map(|r| r.slices.iter().map(|s| (&r.key[..], s))).collect();
+    let places = found.patterns.iter().map(|p| {
+        let length = if p.kind == kute_discover::PatternKind::Contiguous { p.symbols.len() } else { 1 };
+        p.examples.iter().map(|e| {
+            let (key, slice) = slices[e.record as usize];
+            json!({ "record": key, "lines": slice.lines[e.offset as usize..][..length] })
+        }).collect::<Vec<_>>()
+    });
+    json!(places.collect::<Vec<_>>())
+}
+
 fn read_events(args: &DiscoverArgs, symbol_field: &str, paths: &[PathBuf]) -> kute::Result<kute::EventStream> {
     let schema = kute::EventSchema {
         id: args.schema_id.clone(),
@@ -1324,9 +1395,23 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
     };
     // Typed events: the symbols go through discovery like any others, and
     // the streams keep their times for the timing pass afterwards.
-    let mut streams: Option<(kute::EventStream, Option<kute::EventStream>)> = match &args.symbol_field {
+    let grouped = match &args.grouped_schema {
         None => None,
-        Some(field) => {
+        Some(path) => {
+            let schema = load_grouped_schema(path)?;
+            let read = |paths: &[PathBuf]| read_grouped_files(&schema, args.allow_open, paths);
+            let all = read(&args.input)?;
+            Some(match args.holdout_fraction {
+                _ if !args.holdout.is_empty() => (all, Some(read(&args.holdout)?)),
+                Some(fraction) => all.split_last(fraction).map(|(head, tail)| (head, Some(tail)))?,
+                None => (all, None),
+            })
+        }
+    };
+    let mut streams: Option<(kute::EventStream, Option<kute::EventStream>)> = match (&args.symbol_field, &grouped) {
+        (None, None) => None,
+        (_, Some((searched, held))) => Some((searched.event_stream(&args.schema_id)?, held.as_ref().map(|h| h.event_stream(&args.schema_id)).transpose()?)),
+        (Some(field), None) => {
             let stream = read_events(&args, field, &args.input)?;
             Some(if !args.holdout.is_empty() {
                 (stream, Some(read_events(&args, field, &args.holdout)?))
@@ -1391,14 +1476,19 @@ fn discover(engine: &Engine, args: DiscoverArgs) -> kute::Result<()> {
                 Some(h) if h.timed() => Some(kd::timing(&found, h)?),
                 _ => None,
             };
-            Some(json!({
+            let mut events = json!({
                 "schema": stream.schema,
                 "searched": describe(&stream)?,
                 "held_out": held.as_ref().map(describe).transpose()?,
                 "timing_what": "per pattern, in the schema's time unit: time from the first event of an occurrence to its last; for a gapped pair, from the first symbol to the nearest second symbol within the window",
                 "timing": timing,
                 "held_out_timing": held_timing,
-            }))
+            });
+            if let Some((searched, _)) = &grouped {
+                events["grouped_schema"] = json!(searched.schema);
+                events["example_lines"] = example_lines(searched, &found);
+            }
+            Some(events)
         }
     };
     let report = json!({
@@ -1427,13 +1517,23 @@ struct TrainArgs {
     /// Vocabulary version (semantic versioning).
     #[arg(long, default_value = "0.1.0")]
     vocab_version: String,
-    #[arg(long, default_value = "bpe")]
-    algorithm: String,
+    /// Default: bpe, or sequence-bpe with --grouped-schema.
+    #[arg(long)]
+    algorithm: Option<String>,
     #[arg(long, default_value = "text")]
     adapter: String,
     /// Adapter option as key=value. Repeatable.
     #[arg(long = "adapter-option", value_name = "KEY=VALUE")]
     adapter_options: Vec<String>,
+    /// Learn from one record per workflow, read as this JSON file says
+    /// (docs/grouped.md). Nothing is learned across two records or over
+    /// missing events. The schema is stored in the vocabulary.
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["adapter", "adapter_options", "stream_bytes"])]
+    grouped_schema: Option<PathBuf>,
+    /// With --grouped-schema: learn also from records that have not
+    /// reached a closing event.
+    #[arg(long, requires = "grouped_schema")]
+    allow_open: bool,
     #[arg(long, default_value_t = 4096)]
     vocab_size: u32,
     /// none, gpt4, or regex:<pattern>. Default: gpt4 for the text adapter, none otherwise.
@@ -1441,6 +1541,7 @@ struct TrainArgs {
     pretokenizer: Option<String>,
     #[arg(long, default_value_t = 1)]
     min_frequency: u64,
+    /// Longest learned token, in bytes or symbols.
     #[arg(long)]
     max_token_length: Option<usize>,
     /// Reserved (special) token. Repeatable.
@@ -1499,11 +1600,16 @@ fn parse_pretokenizer(spec: Option<&str>, adapter: &str) -> kute::Result<Pretoke
     }
 }
 
+fn load_grouped_schema(path: &std::path::Path) -> kute::Result<GroupedSchema> {
+    GroupedSchema::from_json(&std::fs::read(path)?)
+}
+
 fn train(engine: &Engine, args: TrainArgs) -> kute::Result<()> {
+    let algorithm = args.algorithm.unwrap_or_else(|| if args.grouped_schema.is_some() { "sequence-bpe" } else { "bpe" }.into());
     let mut config = TrainingConfig::new(VocabularyId::parse(&args.id)?, args.vocab_size);
     config.vocabulary_version = Version::parse(&args.vocab_version)
         .map_err(|e| KuteError::InvalidIdentifier(format!("version {:?}: {e}", args.vocab_version)))?;
-    let symbol_algorithm = args.algorithm == "sequence-bpe";
+    let symbol_algorithm = algorithm == "sequence-bpe";
     config.pretokenizer = if symbol_algorithm && args.pretokenizer.is_none() {
         Pretokenizer::None
     } else {
@@ -1530,8 +1636,13 @@ fn train(engine: &Engine, args: TrainArgs) -> kute::Result<()> {
             .ok_or_else(|| KuteError::InvalidConfig(format!("adapter option {option:?}: expected key=value")))?;
         adapter_config = adapter_config.with(key, value);
     }
+    let mut adapter = args.adapter.as_str();
+    if let Some(path) = &args.grouped_schema {
+        adapter = kute::adapters::GROUPED_EVENTS;
+        adapter_config = load_grouped_schema(path)?.adapter_config(args.allow_open)?;
+    }
     let start = std::time::Instant::now();
-    let vocabulary = engine.train_paths(&args.algorithm, &args.adapter, &adapter_config, &args.input, &config)?;
+    let vocabulary = engine.train_paths(&algorithm, adapter, &adapter_config, &args.input, &config)?;
     let seconds = start.elapsed().as_secs_f64();
     vocab::save(&vocabulary, &args.output, args.force)?;
     eprintln!("trained {} {} in {seconds:.2} s -> {}", vocabulary.id(), vocabulary.version(), args.output.display());
@@ -1639,6 +1750,60 @@ fn events_group(input: &std::path::Path, output: Option<PathBuf>, schema: &Group
                 "slices": grouped.slices().count(),
                 "gaps": grouped.slices().filter(|s| s.gap_before.is_some()).count(),
                 "open_records": grouped.records.iter().filter(|r| r.closed == Some(false)).count(),
+            }))
+        }
+        None => {
+            let mut out = std::io::stdout().lock();
+            out.write_all(&text)?;
+            out.flush()?;
+            Ok(())
+        }
+    }
+}
+
+fn events_encode(engine: &Engine, vocab_path: &std::path::Path, input: &std::path::Path, output: Option<PathBuf>, unknown: &str, allow_open: bool) -> kute::Result<()> {
+    let policy = kute::UnknownPolicy::parse(unknown)?;
+    let vocabulary = vocab::load(vocab_path)?;
+    let spec = vocabulary.adapter.as_ref().filter(|a| a.name == kute::adapters::GROUPED_EVENTS).ok_or_else(|| {
+        KuteError::VocabularyMismatch("this vocabulary was not trained with --grouped-schema, so it does not say which events belong together".into())
+    })?;
+    let (schema, mut options) = GroupedSchema::from_adapter_config(&AdapterConfig { options: spec.options.clone() })?;
+    options.allow_open |= allow_open;
+    let grouped = read_grouped(std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(input)?), &schema, &options)?;
+    let tokenizer = engine.tokenizer(vocabulary.clone())?;
+    let (mut text, mut tokens, mut escaped) = (Vec::new(), 0, 0);
+    for record in &grouped.records {
+        for (n, slice) in record.slices.iter().enumerate() {
+            let source = slice.input();
+            let sequence = tokenizer.encode_open(&source, policy)?;
+            if tokenizer.decode(&sequence)?.payload != source.payload {
+                return Err(KuteError::Backend(format!("the events from line {} on do not decode to themselves", slice.lines[0])));
+            }
+            let mut at = 0;
+            let mut shown = Vec::with_capacity(sequence.ids.len());
+            for &id in &sequence.ids {
+                // An escaped symbol has an id past the table and stands for one event.
+                let length = vocabulary.tokens.get(id as usize).map_or(1, |t| t.payload.len());
+                shown.push(json!({ "id": id, "symbols": slice.symbols[at..at + length], "lines": slice.lines[at..at + length] }));
+                at += length;
+            }
+            tokens += sequence.ids.len();
+            escaped += sequence.escapes.len();
+            serde_json::to_writer(&mut text, &json!({ "record": record.key, "slice": n, "tokens": shown }))?;
+            text.push(b'\n');
+        }
+    }
+    match output {
+        Some(path) => {
+            std::fs::write(&path, &text)?;
+            print(&json!({
+                "output": path,
+                "vocabulary": vocabulary.digest()?,
+                "events": grouped.events(),
+                "records": grouped.records.len(),
+                "slices": grouped.slices().count(),
+                "tokens": tokens,
+                "escaped_symbols": escaped,
             }))
         }
         None => {
@@ -2012,6 +2177,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
             input,
             symbol_field,
             time_field,
+            grouped_schema,
             group_field,
             pane,
             panes,
@@ -2032,8 +2198,18 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
             skip_bad_lines,
         } => {
             let bounds = kute_discover::live::LiveParams { max_length, max_symbols, max_candidates, max_entities, ..Default::default() };
-            let params = kute_discover::watch::WatchParams { live: bounds, pane_ticks: pane, panes, lateness, max_buffered, min_support, min_cohesion_bits, max_patterns, end_symbols: end_on, idle_ticks: idle };
-            live::run(live::Options { input, symbol_field, time_field, group_field, params, checkpoint, checkpoint_every, resume, skip_bad_lines })
+            let grouped = grouped_schema.as_deref().map(load_grouped_schema).transpose()?;
+            let fields = match (grouped, symbol_field, time_field) {
+                (Some(schema), ..) => live::Fields::Grouped(schema),
+                (None, Some(symbol), Some(time)) => live::Fields::Named { symbol, time, group: group_field },
+                _ => return Err(KuteError::InvalidConfig("live needs a symbol field and a time field".into())),
+            };
+            let (end_on, sequenced) = match &fields {
+                live::Fields::Grouped(schema) => (schema.closing_symbols.clone(), schema.sequence_field.is_some()),
+                live::Fields::Named { .. } => (end_on, false),
+            };
+            let params = kute_discover::watch::WatchParams { sequenced, live: bounds, pane_ticks: pane, panes, lateness, max_buffered, min_support, min_cohesion_bits, max_patterns, end_symbols: end_on, idle_ticks: idle };
+            live::run(live::Options { input, fields, params, checkpoint, checkpoint_every, resume, skip_bad_lines })
         }
         Command::Predict { input, symbol_field, time_field, time_unit, group_field, holdout_fraction, max_context, min_count, windows, resamples, seed, output } => {
             let schema = kute::EventSchema {
@@ -2094,6 +2270,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
             }
             EventsAction::Inspect { input } => print(&kute_events::header(&std::fs::read(&input)?)?.0),
             EventsAction::Stream { action } => events_stream(action),
+            EventsAction::Encode { vocab, input, output, unknown, allow_open } => events_encode(&engine, &vocab, &input, output, &unknown, allow_open),
             EventsAction::Group {
                 input,
                 output,
@@ -2107,6 +2284,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                 allow_open,
                 max_open_records,
                 max_bytes,
+                write_schema,
             } => {
                 let schema = GroupedSchema {
                     symbol_field,
@@ -2118,6 +2296,10 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                     closing_symbols: closing_symbol,
                 };
                 let options = GroupedOptions { allow_open, max_open_records, max_bytes };
+                if let Some(path) = write_schema {
+                    schema.validate()?;
+                    std::fs::write(path, serde_json::to_vec_pretty(&schema)?)?;
+                }
                 events_group(&input, output, &schema, &options)
             }
         },

@@ -119,9 +119,10 @@ Added in v0.3:
   small messages, the header once and then frames with a count and a
   checksum. A frame is read only after every frame before it. See
   `docs/events-stream.md`.
-* `kute events group`: events read as one record per workflow, in
-  sequence order and cut where events are missing, so that nothing learned
-  from a record can span two. See `docs/grouped.md`.
+* `kute events group` and `--grouped-schema`: events read as one record
+  per workflow, in sequence order and cut where events are missing, so
+  that nothing learned spans two. `kute events encode` shows the lines
+  behind every token. See `docs/grouped.md`.
 * An experiment on layered vocabularies with local ids, which found no
   reason to add them: `docs/layered.md`.
 * A first measurement of composed token representations (sum, rotated

@@ -20,6 +20,10 @@ input. Three fields are read; the rest of each record is ignored.
 | `--time-field` | the event time | a whole number, in any unit; `--pane` and `--lateness` are in the same unit |
 | `--group-field` | the entity | optional; a string, a number or a boolean. `1` and `"1"` are two entities |
 
+`--grouped-schema` takes the fields from a file instead: any number of
+group fields, the events that end a sequence, and sequence numbers, with
+which nothing is counted over a missing event. See `docs/grouped.md`.
+
 A line that is not such an event stops the run with its line number.
 With `--skip-bad-lines` it is counted and passed over.
 

@@ -101,6 +101,14 @@ pub trait ModalityAdapter: Send + Sync {
 
     fn ingest(&self, input: &[u8], config: &AdapterConfig) -> Result<CanonicalInput>;
 
+    /// The records one document holds, in order. No token may stand for
+    /// units of two of them. Most adapters read a document as one record;
+    /// one that finds several gives them here and refuses such a document
+    /// in [`ModalityAdapter::ingest`].
+    fn ingest_records(&self, input: &[u8], config: &AdapterConfig) -> Result<Vec<CanonicalInput>> {
+        Ok(vec![self.ingest(input, config)?])
+    }
+
     /// `config` is the configuration the input was ingested with; a
     /// vocabulary stores it, so decoding uses the same field names and options.
     fn reconstruct(&self, input: &CanonicalInput, config: &AdapterConfig) -> Result<Vec<u8>>;

@@ -1660,11 +1660,36 @@ to be missing. `kute events group` is its command.
 What it costs: the whole input is held in memory, and a caller has to know
 which fields name a record.
 
-Not done here: `kute train`, `encode` and the containers still take one
-sequence, and a vocabulary trained on slices does not yet record that it
-was. A grouped vocabulary applied to an ungrouped sequence can still use a
-token across two workflows. It did not on the made-up events of
-`examples/ui-events/GROUPED.md`, and nothing prevents it.
+Training, encoding, discovery and live counting are ADR-0062.
+
+## ADR-0062: An adapter may find several records in one document
+
+*Proposed. KUTE-RL-01, second part (KUT-03).*
+
+The trainer, `discover` and `live` already kept records apart; what was
+missing was a way to hand them the records of a grouped file, and to have
+encoding cut in the same places.
+
+* `ModalityAdapter` gets `ingest_records`, which by default gives the one
+  record of `ingest`. Training goes through it. Adapters outside this
+  repository need no change.
+* `grouped-events` is such an adapter. Its schema is an option and so is
+  stored in the vocabulary, in one spelling, and is part of its digest.
+  This replaces the statement in ADR-0061 that it is not an adapter.
+* Where one sequence is asked for, it refuses an input with several
+  records. The alternative, joining them, is the fault this removes; and
+  a container for many sequences is a format change, which waits for a
+  use that needs it.
+* The longest token is the existing `max_token_length`. It has no default
+  for grouped records: the one corpus measured is made up, and a number
+  taken from it would look like knowledge.
+* `live` gets the numbers of events (`WatchParams::sequenced`) and ends a
+  sequence where one is missing. It does this after putting events in
+  order of time, so an event that was only late within the lateness is
+  not a gap. Checkpoints without numbers have the bytes they had.
+
+`EventStream` and the grouped reader are still two readers. `discover`
+turns the second into the first, which keeps its timing report.
 
 ## Deferred
 

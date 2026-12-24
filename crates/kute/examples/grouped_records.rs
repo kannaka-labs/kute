@@ -3,23 +3,27 @@
 //! are used across the edge of a workflow.
 //!
 //!     cargo run --release -p kute-engine --example grouped_records -- \
-//!         whole|grouped VOCAB_SIZE TRAIN.jsonl TEST.jsonl VOCAB.kvf
+//!         whole|grouped VOCAB_SIZE LONGEST|none TRAIN.jsonl OTHER.jsonl VOCAB.kvf
+//!
+//! LONGEST is the most events one token may stand for. OTHER is encoded
+//! and never learned from: the validation or the test events.
 //!
 //! Each line of the inputs holds `session`, `workflow`, `t` and `event`.
 //! "Whole" puts the workflows one after another, in order of their first
 //! event, which is what `kute train` was given in the ui-events example.
+//! "Grouped" gives the file to the `grouped-events` adapter as it is.
 //! `examples/ui-events/grouped.py` runs this and keeps the results.
 
 use kute::adapters::grouped::{read_grouped, GroupedEvents, GroupedOptions, GroupedSchema};
 use kute::event::TimeUnit;
-use kute::{AdapterConfig, CanonicalInput, Engine, Modality, Payload, Tokenizer, TrainingConfig, VocabularyId};
+use kute::{AdapterConfig, CanonicalInput, Engine, Modality, Payload, TokenPayload, Tokenizer, TrainingConfig, VocabularyId};
 use serde_json::{json, Value};
 use std::time::Instant;
 
 type Failure = Box<dyn std::error::Error>;
 
-fn read(path: &str) -> Result<GroupedEvents, Failure> {
-    let schema = GroupedSchema {
+fn schema() -> GroupedSchema {
+    GroupedSchema {
         symbol_field: "event".into(),
         group_fields: vec!["session".into(), "workflow".into()],
         sequence_field: None,
@@ -27,8 +31,11 @@ fn read(path: &str) -> Result<GroupedEvents, Failure> {
         time_field: Some("t".into()),
         time_unit: Some(TimeUnit::Milliseconds),
         closing_symbols: Vec::new(),
-    };
-    Ok(read_grouped(std::io::BufReader::new(std::fs::File::open(path)?), &schema, &GroupedOptions::default())?)
+    }
+}
+
+fn read(path: &str) -> Result<GroupedEvents, Failure> {
+    Ok(read_grouped(std::io::BufReader::new(std::fs::File::open(path)?), &schema(), &GroupedOptions::default())?)
 }
 
 fn whole(events: &GroupedEvents) -> CanonicalInput {
@@ -48,6 +55,9 @@ fn audit(tokenizer: &dyn Tokenizer, lengths: &[usize], events: &GroupedEvents, b
     }
     let (mut place, mut tokens, mut crossing, mut decode_errors) = (0, 0u64, 0u64, 0u64);
     let mut uses = vec![0u64; lengths.len()];
+    // Every id as a varint, and for every record the number of its ids.
+    let varint = |n: u64| (64 - (n | 1).leading_zeros() as u64).div_ceil(7);
+    let mut id_bytes = 0;
     for input in &inputs {
         let sequence = tokenizer.encode(input)?;
         for &id in &sequence.ids {
@@ -57,6 +67,7 @@ fn audit(tokenizer: &dyn Tokenizer, lengths: &[usize], events: &GroupedEvents, b
             place += length;
         }
         tokens += sequence.ids.len() as u64;
+        id_bytes += varint(sequence.ids.len() as u64) + sequence.ids.iter().map(|&id| varint(id as u64)).sum::<u64>();
         decode_errors += (tokenizer.decode(&sequence)?.payload != input.payload) as u64;
     }
     if place != at {
@@ -64,32 +75,35 @@ fn audit(tokenizer: &dyn Tokenizer, lengths: &[usize], events: &GroupedEvents, b
     }
     Ok(json!({
         "sequences": inputs.len(), "events": at, "tokens": tokens, "tokens_used_across_a_workflow_edge": crossing,
-        "decode_errors": decode_errors, "seconds": started.elapsed().as_secs_f64(), "uses": uses,
+        "decode_errors": decode_errors, "id_bytes": id_bytes, "seconds": started.elapsed().as_secs_f64(), "uses": uses,
     }))
 }
 
 fn main() -> Result<(), Failure> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [mode, size, train, test, output] = &args[..] else { return Err("whole|grouped VOCAB_SIZE TRAIN TEST VOCAB".into()) };
+    let [mode, size, longest, train_path, other, output] = &args[..] else { return Err("whole|grouped VOCAB_SIZE LONGEST|none TRAIN OTHER VOCAB".into()) };
     let by_record = match mode.as_str() {
         "whole" => false,
         "grouped" => true,
         _ => return Err("the first argument is whole or grouped".into()),
     };
     let started = Instant::now();
-    let (train, test) = (read(train)?, read(test)?);
+    let (train, other) = (read(train_path)?, read(other)?);
     let read_seconds = started.elapsed().as_secs_f64();
 
-    let documents: Vec<Vec<u8>> = if by_record {
-        train.slices().map(|s| s.document()).collect::<Result<_, _>>()?
+    let (adapter, reading, document) = if by_record {
+        ("grouped-events", schema().adapter_config(false)?, std::fs::read(train_path)?)
     } else {
-        vec![train.slices().map(|s| s.document()).collect::<Result<Vec<_>, _>>()?.concat()]
+        ("jsonl-events", AdapterConfig::default().with("field", "event"), train.slices().map(|s| s.document()).collect::<Result<Vec<_>, _>>()?.concat())
     };
     let engine = Engine::new();
     // The id the ui-events example uses, so that the digest can be compared with its report.
-    let config = TrainingConfig::new(VocabularyId::parse("example:ui:events:workflow")?, size.parse()?);
+    let mut config = TrainingConfig::new(VocabularyId::parse("example:ui:events:workflow")?, size.parse()?);
+    if longest != "none" {
+        config.max_token_length = Some(longest.parse()?);
+    }
     let started = Instant::now();
-    let vocabulary = engine.train("sequence-bpe", "jsonl-events", &AdapterConfig::default().with("field", "event"), &documents, &config)?;
+    let vocabulary = engine.train("sequence-bpe", adapter, &reading, &[document], &config)?;
     let train_seconds = started.elapsed().as_secs_f64();
     kute::vocab::save(&vocabulary, output, true)?;
 
@@ -98,14 +112,22 @@ fn main() -> Result<(), Failure> {
         lengths.push(serde_json::to_value(token)?["symbols"].as_array().map_or(1, Vec::len));
     }
     let tokenizer = engine.tokenizer(vocabulary.clone())?;
+    let entire: std::collections::HashSet<&Vec<String>> = train.slices().map(|s| &s.symbols).collect();
+    let mut memorised = 0;
+    for token in &vocabulary.tokens {
+        if let TokenPayload::Symbols(symbols) = &token.payload {
+            memorised += (symbols.len() > 1 && entire.contains(symbols)) as u64;
+        }
+    }
     let mut audits = serde_json::Map::new();
-    for (name, events) in [("train", &train), ("test", &test)] {
+    for (name, events) in [("train", &train), ("other", &other)] {
         for (way, by_record) in [("read as one sequence", false), ("read by record", true)] {
             audits.insert(format!("{name}, {way}"), audit(tokenizer.as_ref(), &lengths, events, by_record)?);
         }
     }
     println!("{}", json!({
-        "digest": vocabulary.digest()?, "tokens": lengths.len(), "merges": vocabulary.merges.len(), "training_records": documents.len(),
+        "digest": vocabulary.digest()?, "tokens": lengths.len(), "merges": vocabulary.merges.len(), "training_records": vocabulary.statistics["corpus_records"],
+        "runs_that_are_a_whole_training_workflow": memorised,
         "read_seconds": read_seconds, "train_seconds": train_seconds, "encoding": audits,
     }));
     Ok(())

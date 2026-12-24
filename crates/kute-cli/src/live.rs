@@ -7,6 +7,7 @@
 //! speed of counting and nothing queues beyond the watch's own bounded
 //! buffer.
 
+use kute::adapters::grouped::GroupedSchema;
 use kute_discover::watch::{Watch, WatchParams};
 use serde_json::{json, Value};
 use std::io::{BufRead, Read, Write};
@@ -15,12 +16,18 @@ use std::path::{Path, PathBuf};
 /// Longest line read as one event.
 const MAX_LINE_BYTES: usize = 1 << 20;
 
+/// Which fields of a line are read.
+pub enum Fields {
+    Named { symbol: String, time: String, group: Option<String> },
+    /// The entity is all group fields together, and events are numbered
+    /// when the schema has a sequence field.
+    Grouped(GroupedSchema),
+}
+
 pub struct Options {
     /// The file to read; standard input when absent.
     pub input: Option<PathBuf>,
-    pub symbol_field: String,
-    pub time_field: String,
-    pub group_field: Option<String>,
+    pub fields: Fields,
     pub params: WatchParams,
     /// Where state is saved, and resumed from when `resume` is set.
     pub checkpoint: Option<PathBuf>,
@@ -36,22 +43,30 @@ fn invalid(why: String) -> kute::KuteError {
     kute::KuteError::InvalidInput(why)
 }
 
-/// The three fields of one line, or why it is not an event.
-fn fields<'a>(line: &'a [u8], options: &Options, scratch: &'a mut String) -> Result<(&'a str, String, i64), String> {
+/// Entity, symbol, time and number of one line, or why it is not an event.
+fn fields<'a>(line: &'a [u8], fields: &Fields, scratch: &'a mut String) -> Result<(&'a str, String, i64, u64), String> {
+    let (symbol_field, time_field, group_field) = match fields {
+        Fields::Named { symbol, time, group } => (symbol, time, group),
+        Fields::Grouped(schema) => {
+            let event = schema.select(line)?;
+            *scratch = event.record;
+            return Ok((scratch.as_str(), event.symbol, event.time, event.sequence));
+        }
+    };
     let value: Value = serde_json::from_slice(line).map_err(|e| format!("not JSON: {e}"))?;
     let object = value.as_object().ok_or("not a JSON object")?;
-    let symbol = match object.get(&options.symbol_field) {
+    let symbol = match object.get(symbol_field) {
         Some(Value::String(s)) => s.clone(),
-        Some(_) => return Err(format!("field {:?} is not a string", options.symbol_field)),
-        None => return Err(format!("no field {:?}", options.symbol_field)),
+        Some(_) => return Err(format!("field {:?} is not a string", symbol_field)),
+        None => return Err(format!("no field {:?}", symbol_field)),
     };
-    let time = match object.get(&options.time_field) {
-        Some(Value::Number(n)) => n.as_i64().ok_or_else(|| format!("field {:?} is not a whole number in 64 bits", options.time_field))?,
-        Some(_) => return Err(format!("field {:?} is not a number", options.time_field)),
-        None => return Err(format!("no field {:?}", options.time_field)),
+    let time = match object.get(time_field) {
+        Some(Value::Number(n)) => n.as_i64().ok_or_else(|| format!("field {:?} is not a whole number in 64 bits", time_field))?,
+        Some(_) => return Err(format!("field {:?} is not a number", time_field)),
+        None => return Err(format!("no field {:?}", time_field)),
     };
     scratch.clear();
-    if let Some(field) = &options.group_field {
+    if let Some(field) = group_field {
         match object.get(field) {
             // The JSON text, so that 1 and "1" are two entities.
             Some(v @ (Value::String(_) | Value::Number(_) | Value::Bool(_))) => scratch.push_str(&v.to_string()),
@@ -59,23 +74,32 @@ fn fields<'a>(line: &'a [u8], options: &Options, scratch: &'a mut String) -> Res
             None => return Err(format!("no field {field:?}")),
         }
     }
-    Ok((scratch.as_str(), symbol, time))
+    Ok((scratch.as_str(), symbol, time, 0))
 }
 
 /// The watch's state with the reader's position, written beside the old
 /// file and moved over it, so that a crash leaves one whole checkpoint.
-fn save(path: &Path, watch: &Watch, lines: u64, bad: u64) -> kute::Result<()> {
+fn save(path: &Path, watch: &Watch, schema: Option<&GroupedSchema>, lines: u64, bad: u64) -> kute::Result<()> {
     let state: Value = serde_json::from_slice(&watch.checkpoint()?)?;
     let mut partial = path.as_os_str().to_owned();
     partial.push(".partial");
     let partial = PathBuf::from(partial);
-    std::fs::write(&partial, serde_json::to_vec(&json!({ "kute_live_checkpoint": 1, "lines": lines, "bad_lines": bad, "watch": state }))?)?;
+    let mut saved = json!({ "kute_live_checkpoint": 1, "lines": lines, "bad_lines": bad, "watch": state });
+    if let Some(schema) = schema {
+        saved["grouped_schema"] = json!(schema);
+    }
+    std::fs::write(&partial, serde_json::to_vec(&saved)?)?;
     std::fs::rename(&partial, path)?;
     Ok(())
 }
 
 pub fn run(options: Options) -> kute::Result<()> {
     let started = std::time::Instant::now();
+    let schema = match &options.fields {
+        Fields::Grouped(schema) if schema.time_field.is_none() => return Err(kute::KuteError::InvalidConfig("kute live counts by time, and the grouped schema names no time field".into())),
+        Fields::Grouped(schema) => Some(schema),
+        Fields::Named { .. } => None,
+    };
     let (mut watch, skip, mut bad) = match (&options.checkpoint, options.resume) {
         (Some(path), true) => {
             let saved: Value = serde_json::from_slice(&std::fs::read(path)?)?;
@@ -83,7 +107,7 @@ pub fn run(options: Options) -> kute::Result<()> {
                 return Err(invalid(format!("{} is not a live checkpoint", path.display())));
             }
             let watch = Watch::restore(&serde_json::to_vec(&saved["watch"])?)?;
-            if watch.params() != &options.params {
+            if watch.params() != &options.params || saved.get("grouped_schema") != schema.map(|s| json!(s)).as_ref() {
                 return Err(kute::KuteError::InvalidConfig("the checkpoint was made with other parameters; resume with the same ones".into()));
             }
             let number = |key: &str| saved[key].as_u64().ok_or_else(|| invalid(format!("the checkpoint has no {key}")));
@@ -122,9 +146,9 @@ pub fn run(options: Options) -> kute::Result<()> {
         if lines <= skip {
             continue;
         }
-        let event = if line.len() > MAX_LINE_BYTES && line.last() != Some(&b'\n') { Err("longer than 1 MiB".to_string()) } else { fields(&line, &options, &mut scratch) };
+        let event = if line.len() > MAX_LINE_BYTES && line.last() != Some(&b'\n') { Err("longer than 1 MiB".to_string()) } else { fields(&line, &options.fields, &mut scratch) };
         let reports = match event {
-            Ok((entity, symbol, time)) => watch.observe(entity, &symbol, time),
+            Ok((entity, symbol, time, number)) => watch.observe_numbered(entity, &symbol, time, number),
             Err(why) if options.skip_bad_lines => {
                 // What is left of an overlong line is read as lines of its
                 // own and, not being JSON objects, counted as bad too.
@@ -144,7 +168,7 @@ pub fn run(options: Options) -> kute::Result<()> {
         windows += reports.len() as u64;
         since_save += reports.len() as u64;
         if let Some(path) = options.checkpoint.as_ref().filter(|_| since_save >= options.checkpoint_every) {
-            save(path, &watch, lines, bad)?;
+            save(path, &watch, schema, lines, bad)?;
             since_save = 0;
             checkpoints += 1;
         }
