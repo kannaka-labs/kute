@@ -157,18 +157,18 @@ fixed.
 
 * **The first 100 hold about four times as many different planted patterns**
   as the old order or the plain counter, 42 to 46 of about 110 on the new
-  seeds, and cover more of the test events. More of them are exactly a
+  seeds, more than twice as many as the counter told the lengths, and cover more of the test events. More of them are exactly a
   planted pattern than in any other order, also when the counter is told
   that the planted ones are 2 or 3 long.
 * **The first 10 are no better at naming.** At most one is a planted
-  pattern exactly, and two or three hold one. They are the ordinary ways a
+  pattern exactly, and one or two hold one. They are the ordinary ways a
   workflow ends, `running running running succeeded`, which save most
   because they happen most. They cover 41 to 42% of the test events where
-  the others cover 36 to 39%.
+  the others cover 36 to 40%.
 * **On the small corpus it is a draw.** With 150 validation workflows only
   about 30 runs earn their entry. In the first 100, 10 to 15 are exactly
-  planted; the counter told the lengths has 17 to 19 and covers as much or
-  more on three of four seeds. See `report-ranking-small.json`.
+  planted; the counter told the lengths has 17 to 19 and covers a little
+  more on all four seeds. See `report-ranking-small.json`.
 * **What saves is not what matters.** A rare failure saves little and comes
   late. All planted patterns are still somewhere in the list, and the
   counter still finds each one exactly, which this list does not: a pattern
@@ -176,8 +176,8 @@ fixed.
 * The four seeds share one generator and its eleven motifs. This says the
   result is not luck, not that it holds for real events.
 
-Before this rule, on seed 1 only, these were tried: bytes with ids of one or
-two bytes, and bits with fixed costs for a token and an entry, each both
+Before this rule, on seed 1 only, these were tried: the number of workflows
+instead of the number of occurrences, bytes with ids of one or two bytes, and bits with fixed costs for a token and an entry, each both
 alone and beyond those before. Ranking each run alone was no better than
 the counter at naming. The two others that count beyond those before held
 more planted patterns in the first 100 (51) with fewer exact ones (0 and

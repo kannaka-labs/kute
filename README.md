@@ -69,7 +69,8 @@ Added in v0.3:
 
 * `kute discover`: recurring patterns in event streams, with support,
   evidence and a held-out check, no tokenizer needed. Measured on a public
-  log dataset in `benchmarks/README.md`.
+  log dataset in `benchmarks/README.md`. `--rank-on` lists them by what
+  they save on validation data.
 * `kute encode --unknown escape`: a frozen event vocabulary carries symbols
   it has never seen and still decodes exactly; `strict` refuses them.
 * `kute evolve`: the next version of an event vocabulary, with new symbols
