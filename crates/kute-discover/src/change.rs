@@ -12,11 +12,16 @@
 //! * **Rate**: how fast workflows start, against stretches of the reference
 //!   with as many workflows.
 //!
-//! How unusual a difference is comes from the reference itself. For order
-//! and timing, workflows are drawn at random from both streams, whole, as
-//! the events of one depend on each other. Workflows are taken as
-//! exchangeable: slow drift that is normal for a stream will be reported as
-//! change, correctly and perhaps not usefully.
+//! How unusual a difference is comes from the reference alone, cut into
+//! stretches of time that hold as many workflows as the new stream: each is
+//! compared with the rest of the reference, and the new stream has to differ
+//! more than they do. Drawing single workflows at random instead looks
+//! finer and is wrong where neighbours resemble each other, as those of one
+//! session do; it gave four false alarms where one was asked for.
+//!
+//! The price is that the reference must be long: 99 times the new stream for
+//! one false alarm in a hundred, and 199 times for the rate, which can
+//! differ to two sides. With less the answer is that there is none.
 
 use kute_types::{KuteError, Result};
 use rustc_hash::FxHashMap;
@@ -161,9 +166,6 @@ impl DurationBins {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChangeParams {
-    /// Random draws behind the order and timing answers.
-    pub draws: u32,
-    pub seed: u64,
     /// A question is answered yes when a difference this large or larger is
     /// at most this likely without a change. For each question on its own.
     pub alpha: f64,
@@ -173,7 +175,7 @@ pub struct ChangeParams {
 
 impl Default for ChangeParams {
     fn default() -> Self {
-        Self { draws: 999, seed: 0, alpha: 0.01, top: 5 }
+        Self { alpha: 0.01, top: 5 }
     }
 }
 
@@ -195,7 +197,8 @@ pub struct Answer {
     /// `None` when there is too little to say either way.
     pub changed: Option<bool>,
     /// Order and timing: likelihood ratio (G) of two streams against one.
-    /// Rate: new workflows per unit of time over the reference's.
+    /// Rate: how fast new workflows start over how fast the middle stretch
+    /// of the reference did.
     pub statistic: f64,
     pub p_value: f64,
     /// The least `p_value` this comparison could have given.
@@ -207,6 +210,8 @@ pub struct Answer {
 pub struct Change {
     pub reference_workflows: u64,
     pub new_workflows: u64,
+    /// Stretches of the reference the new stream was measured against.
+    pub stretches: u64,
     pub order: Answer,
     /// `None` without times. So is `rate`.
     pub timing: Option<Answer>,
@@ -216,14 +221,29 @@ pub struct Change {
     pub rate: Option<Answer>,
 }
 
-/// A table of counts: cell `c` belongs to row `row[c]`, and a workflow is
-/// the list of cells it adds one to.
+/// Counts by cell, each cell in a row, and what each workflow of the
+/// reference adds to them.
 #[derive(Default)]
 struct Table {
     row: Vec<u32>,
     rows: usize,
     workflows: Vec<Vec<u32>>,
     total: Vec<u64>,
+}
+
+/// The parts, by cell, of the likelihood ratio (G) between `part` and the
+/// rest of `all`: do the rows of both spread over their cells alike?
+fn parts(row: &[u32], rows: usize, part: &[u64], all: &[u64]) -> Vec<f64> {
+    let (mut in_part, mut in_all) = (vec![0u64; rows], vec![0u64; rows]);
+    for (c, &r) in row.iter().enumerate() {
+        in_part[r as usize] += part[c];
+        in_all[r as usize] += all[c];
+    }
+    let term = |n: u64, of: u64, cell: u64, whole: u64| if n == 0 { 0.0 } else { n as f64 * (n as f64 * whole as f64 / (of as f64 * cell as f64)).ln() };
+    row.iter().enumerate().map(|(c, &r)| {
+        let (r, n, cell) = (r as usize, part[c], all[c]);
+        2.0 * (term(n, in_part[r], cell, in_all[r]) + term(cell - n, in_all[r] - in_part[r], cell, in_all[r]))
+    }).collect()
 }
 
 impl Table {
@@ -234,58 +254,23 @@ impl Table {
         self.workflows.push(cells);
     }
 
-    fn part(&self, part: &[u64]) -> Vec<f64> {
-        let (mut in_part, mut in_all) = (vec![0u64; self.rows], vec![0u64; self.rows]);
-        for (c, &r) in self.row.iter().enumerate() {
-            in_part[r as usize] += part[c];
-            in_all[r as usize] += self.total[c];
-        }
-        let term = |n: u64, of: u64, all: u64, whole: u64| if n == 0 { 0.0 } else { n as f64 * (n as f64 * whole as f64 / (of as f64 * all as f64)).ln() };
-        self.row.iter().enumerate().map(|(c, &r)| {
-            let (r, n, all) = (r as usize, part[c], self.total[c]);
-            2.0 * (term(n, in_part[r], all, in_all[r]) + term(all - n, in_all[r] - in_part[r], all, in_all[r]))
-        }).collect()
-    }
-
-    /// The statistic of the last `new` workflows against the rest, how
-    /// likely one as large is in a random draw, and its parts by cell.
-    fn compare(&self, new: usize, params: &ChangeParams) -> (Answer, Vec<f64>, Vec<u64>) {
-        let count = |which: &mut dyn Iterator<Item = usize>| {
+    /// G of each stretch of `size` workflows against the rest.
+    fn stretches(&self, size: usize) -> Vec<f64> {
+        self.workflows.chunks_exact(size).map(|stretch| {
             let mut counts = vec![0u64; self.total.len()];
-            for w in which {
-                for &c in &self.workflows[w] {
-                    counts[c as usize] += 1;
-                }
+            for &c in stretch.iter().flatten() {
+                counts[c as usize] += 1;
             }
-            counts
-        };
-        let all = self.workflows.len();
-        let counts = count(&mut (all - new..all));
-        let parts = self.part(&counts);
-        let statistic: f64 = parts.iter().sum();
-        let mut order: Vec<usize> = (0..all).collect();
-        let mut state = params.seed ^ 0x9e37_79b9_7f4a_7c15;
-        let mut as_large = 0u32;
-        for _ in 0..params.draws {
-            for i in 0..new {
-                // splitmix64, then a place in what is left.
-                state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
-                let mut z = state;
-                z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-                z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-                z ^= z >> 31;
-                order.swap(i, i + ((z as u128 * (all - i) as u128) >> 64) as usize);
-            }
-            let drawn: f64 = self.part(&count(&mut order[..new].iter().copied())).iter().sum();
-            as_large += (drawn >= statistic - 1e-9) as u32;
-        }
-        (answer(statistic, (1 + as_large) as f64, (1 + params.draws) as f64, params.alpha), parts, counts)
+            parts(&self.row, self.rows, &counts, &self.total).iter().sum()
+        }).collect()
     }
 }
 
-fn answer(statistic: f64, as_large: f64, of: f64, alpha: f64) -> Answer {
-    let (p_value, least_p_value) = (as_large / of, 1.0 / of);
-    Answer { changed: (least_p_value <= alpha).then_some(p_value <= alpha), statistic, p_value, least_p_value, steps: Vec::new() }
+/// An answer when `as_far` stretches differ as much, of `of`, looking to
+/// this many `sides`.
+fn answer(statistic: f64, as_far: usize, of: usize, sides: f64, alpha: f64) -> Answer {
+    let p = |n: usize| (sides * (1 + n) as f64 / (1 + of) as f64).min(1.0);
+    Answer { changed: (p(0) <= alpha).then_some(p(as_far) <= alpha), statistic, p_value: p(as_far), least_p_value: p(0), steps: Vec::new() }
 }
 
 /// Places of the greatest parts, those above zero.
@@ -296,125 +281,203 @@ fn greatest(parts: &[f64], top: usize) -> Vec<usize> {
     places
 }
 
-/// Compare a new stream with a reference. `bins` are for the timing answer;
-/// fit them on the reference or, better, on data before it.
-///
-/// The order of the workflows in the arguments does not matter.
-pub fn compare(reference: &[Workflow], new: &[Workflow], bins: Option<&DurationBins>, params: &ChangeParams) -> Result<Change> {
-    if !(params.alpha > 0.0 && params.alpha < 1.0) || params.draws == 0 {
-        return Err(KuteError::InvalidConfig("alpha must be between 0 and 1 and at least one draw is needed".into()));
-    }
-    if reference.iter().chain(new).any(Vec::is_empty) || reference.is_empty() || new.is_empty() {
-        return Err(KuteError::InvalidInput("both streams need workflows, and every workflow events".into()));
-    }
-    let timed = check(reference)?;
-    if timed != check(new)? {
-        return Err(KuteError::InvalidInput("one stream has times and the other has none".into()));
-    }
-    if timed && bins.is_none() {
-        return Err(KuteError::InvalidConfig("streams with times need duration bins".into()));
-    }
-    // One order for the same workflows however they were stored.
-    let sorted = |workflows| {
-        let mut out: Vec<&Workflow> = Vec::from_iter(workflows);
-        out.sort_by_cached_key(|w: &&Workflow| w.iter().map(|r| (r.times.clone(), r.symbols.clone())).collect::<Vec<_>>());
-        out
-    };
-    let (reference, new): (Vec<&Workflow>, Vec<&Workflow>) = (sorted(reference), sorted(new));
+/// A place in a workflow: an event name, or `None` for its edge.
+type Place = Option<String>;
 
-    let mut order = Table::default();
-    let mut rows: FxHashMap<Option<&str>, u32> = FxHashMap::default();
-    let mut cells: FxHashMap<(Option<&str>, Option<&str>), u32> = FxHashMap::default();
-    let mut steps: Vec<(Option<&str>, Option<&str>)> = Vec::new();
-    for w in reference.iter().chain(&new) {
-        let mut used = Vec::new();
-        for run in w.iter() {
-            let names = || run.symbols.iter().map(|s| Some(s.as_str()));
-            let edge = |is: bool| is.then_some(None);
-            for (from, to) in edge(run.begins).into_iter().chain(names()).zip(edge(run.begins).into_iter().chain(names()).chain(edge(run.ends)).skip(1)) {
-                let next = rows.len() as u32;
-                let row = *rows.entry(from).or_insert(next);
-                used.push(*cells.entry((from, to)).or_insert_with(|| {
-                    order.row.push(row);
-                    order.total.push(0);
-                    steps.push((from, to));
-                    steps.len() as u32 - 1
-                }));
-            }
-        }
-        order.rows = rows.len();
-        order.add(used);
-    }
-    let (mut order_answer, parts, counts) = order.compare(new.len(), params);
-    let (mut of_new, mut of_all) = (vec![0u64; order.rows], vec![0u64; order.rows]);
-    for (c, &r) in order.row.iter().enumerate() {
-        of_new[r as usize] += counts[c];
-        of_all[r as usize] += order.total[c];
-    }
-    let share = |n: u64, of: u64| if of == 0 { 0.0 } else { n as f64 / of as f64 };
-    order_answer.steps = greatest(&parts, params.top).into_iter().map(|c| {
-        let r = order.row[c] as usize;
-        StepChange {
-            from: steps[c].0.map(str::to_string), to: steps[c].1.map(str::to_string), part: parts[c],
-            reference: share(order.total[c] - counts[c], of_all[r] - of_new[r]), new: share(counts[c], of_new[r]), new_count: counts[c],
-        }
-    }).collect();
-
-    let (mut timing, mut without, mut rate) = (None, 0, None);
-    if let (true, Some(bins)) = (timed, bins) {
-        // Every step has room for as many cells as any may use.
-        let width = bins.steps.iter().map(|s| s.edges.len() + 1).max().unwrap_or(1);
-        let mut table = Table { row: (0..bins.steps.len() * width).map(|c| (c / width) as u32).collect(), rows: bins.steps.len(), total: vec![0; bins.steps.len() * width], ..Table::default() };
-        let mut durations: Vec<[Vec<i64>; 2]> = vec![Default::default(); bins.steps.len()];
-        for (n, w) in reference.iter().chain(&new).enumerate() {
-            let is_new = n >= reference.len();
-            let mut used = Vec::new();
-            for run in w.iter() {
-                for i in 1..run.symbols.len() {
-                    let duration = run.times[i] - run.times[i - 1];
-                    match bins.step(&run.symbols[i - 1], &run.symbols[i]) {
-                        Some(s) => {
-                            used.push((s * width + bins.steps[s].edges.partition_point(|&e| e < duration)) as u32);
-                            durations[s][is_new as usize].push(duration);
-                        }
-                        None => without += is_new as u64,
-                    }
-                }
-            }
-            table.add(used);
-        }
-        let (mut found, parts, _) = table.compare(new.len(), params);
-        let by_step: Vec<f64> = parts.chunks(width).map(|c| c.iter().sum()).collect();
-        found.steps = greatest(&by_step, params.top).into_iter().map(|s| {
-            let new_count = durations[s][1].len() as u64;
-            let [before, after] = &mut durations[s];
-            StepChange { from: Some(bins.steps[s].from.clone()), to: Some(bins.steps[s].to.clone()), part: by_step[s], reference: median(before) as f64, new: median(after) as f64, new_count }
-        }).collect();
-        if durations.iter().all(|d| d[1].is_empty() || d[0].is_empty()) {
-            found.changed = None;
-        }
-        timing = Some(found);
-        rate = arrivals(&reference, &new, params.alpha);
-    }
-    Ok(Change { reference_workflows: reference.len() as u64, new_workflows: new.len() as u64, order: order_answer, timing, new_steps_without_bins: without, rate })
+/// Every step of a workflow, its edges included where they are known.
+fn steps(w: &Workflow) -> impl Iterator<Item = (Option<&str>, Option<&str>)> {
+    w.iter().flat_map(|run| {
+        let first = run.begins.then(|| (None, run.symbols.first().map(String::as_str)));
+        let last = run.ends.then(|| (run.symbols.last().map(String::as_str), None));
+        first.into_iter().chain(run.symbols.windows(2).map(|w| (Some(w[0].as_str()), Some(w[1].as_str())))).chain(last)
+    })
 }
 
-/// How fast the new workflows start, against stretches of the reference
-/// that follow one another and hold as many. Neighbours come in bursts, so
-/// single waits cannot be drawn at random. Both are in order of time.
-fn arrivals(reference: &[&Workflow], new: &[&Workflow], alpha: f64) -> Option<Answer> {
-    let speed = |w: &[&Workflow]| {
-        let (first, last) = (w[0][0].times[0], w[w.len() - 1][0].times[0]);
-        ((w.len() - 1) as f64 / (last as f64 - first as f64).max(1.0)).ln()
-    };
-    if new.len() < 2 || reference.len() < new.len() {
-        return None;
+/// The steps with a duration: from, to, how long.
+fn timed_steps(w: &Workflow) -> impl Iterator<Item = (&str, &str, i64)> {
+    w.iter().flat_map(|run| (1..run.symbols.len()).map(|i| (run.symbols[i - 1].as_str(), run.symbols[i].as_str(), run.times[i] - run.times[i - 1])))
+}
+
+/// By start, and the same for the same workflows however they were stored.
+fn in_order(workflows: &[Workflow]) -> Vec<&Workflow> {
+    let mut out: Vec<&Workflow> = workflows.iter().collect();
+    out.sort_by_cached_key(|w| w.iter().map(|r| (r.times.clone(), r.symbols.clone())).collect::<Vec<_>>());
+    out
+}
+
+fn start(w: &Workflow) -> i64 {
+    w[0].times[0]
+}
+
+/// Workflows started for each unit of time, as a logarithm.
+fn speed(first: i64, last: i64, workflows: usize) -> f64 {
+    ((workflows - 1) as f64 / (last as f64 - first as f64).max(1.0)).ln()
+}
+
+/// Earlier workflows, counted once and compared with many new streams.
+pub struct Reference {
+    timed: bool,
+    order: Table,
+    rows: FxHashMap<Place, u32>,
+    cells: FxHashMap<(Place, Place), u32>,
+    /// Cells of one step in `timing`.
+    width: usize,
+    bins: Option<DurationBins>,
+    timing: Table,
+    /// Durations of each step that has bins, sorted.
+    durations: Vec<Vec<i64>>,
+    starts: Vec<i64>,
+}
+
+impl Reference {
+    /// `bins` are for the timing answer; fit them on these workflows or on
+    /// earlier ones. The order of the workflows does not matter: they are
+    /// put in order of time. Without times they are taken as they come, and
+    /// then stretches of them are only as good as that order.
+    pub fn new(workflows: &[Workflow], bins: Option<DurationBins>) -> Result<Self> {
+        if workflows.is_empty() || workflows.iter().any(Vec::is_empty) {
+            return Err(KuteError::InvalidInput("a stream needs workflows, and every workflow events".into()));
+        }
+        let timed = check(workflows)?;
+        if timed != bins.is_some() {
+            return Err(KuteError::InvalidConfig("duration bins and events with times come together or not at all".into()));
+        }
+        let count = bins.as_ref().map_or(0, |b| b.steps.len());
+        let width = bins.iter().flat_map(|b| &b.steps).map(|s| s.edges.len() + 1).max().unwrap_or(1);
+        let timing = Table { row: (0..count * width).map(|c| (c / width) as u32).collect(), rows: count, total: vec![0; count * width], ..Table::default() };
+        let mut out = Self { timed, order: Table::default(), rows: FxHashMap::default(), cells: FxHashMap::default(), width, bins, timing, durations: vec![Vec::new(); count], starts: Vec::new() };
+        let ordered = if timed { in_order(workflows) } else { workflows.iter().collect() };
+        for w in ordered {
+            let mut used = Vec::new();
+            for (from, to) in steps(w) {
+                let key = (from.map(str::to_string), to.map(str::to_string));
+                let cell = match out.cells.get(&key) {
+                    Some(&cell) => cell,
+                    None => {
+                        let next = out.rows.len() as u32;
+                        out.order.row.push(*out.rows.entry(key.0.clone()).or_insert(next));
+                        out.order.total.push(0);
+                        out.cells.insert(key, out.order.row.len() as u32 - 1);
+                        out.order.row.len() as u32 - 1
+                    }
+                };
+                used.push(cell);
+            }
+            out.order.rows = out.rows.len();
+            out.order.add(used);
+            if let Some(bins) = &out.bins {
+                let mut used = Vec::new();
+                for (from, to, duration) in timed_steps(w) {
+                    if let Some(s) = bins.step(from, to) {
+                        used.push((s * width + bins.steps[s].edges.partition_point(|&e| e < duration)) as u32);
+                        out.durations[s].push(duration);
+                    }
+                }
+                out.timing.add(used);
+                out.starts.push(start(w));
+            }
+        }
+        out.durations.iter_mut().for_each(|d| d.sort_unstable());
+        Ok(out)
     }
-    let mut stretches: Vec<f64> = reference.chunks_exact(new.len()).map(speed).collect();
-    stretches.sort_by(f64::total_cmp);
-    let n = stretches.len();
-    let middle = (stretches[(n - 1) / 2] + stretches[n / 2]) / 2.0;
-    let new = speed(new) - middle;
-    let as_far = stretches.iter().filter(|s| (*s - middle).abs() >= new.abs() - 1e-12).count();
-    Some(answer(new.exp(), (1 + as_far) as f64, (1 + n) as f64, alpha))
+
+    /// Does `new` differ from the reference, and in what?
+    pub fn compare(&self, new: &[Workflow], params: &ChangeParams) -> Result<Change> {
+        if !(params.alpha > 0.0 && params.alpha < 1.0) {
+            return Err(KuteError::InvalidConfig("alpha must be between 0 and 1".into()));
+        }
+        if new.is_empty() || new.iter().any(Vec::is_empty) {
+            return Err(KuteError::InvalidInput("a stream needs workflows, and every workflow events".into()));
+        }
+        if self.timed != check(new)? {
+            return Err(KuteError::InvalidInput("one stream has times and the other has none".into()));
+        }
+        let size = new.len();
+        let judge = |statistic: f64, table: &Table| {
+            let stretches = table.stretches(size);
+            answer(statistic, stretches.iter().filter(|&&s| s >= statistic - 1e-9).count(), stretches.len(), 1.0, params.alpha)
+        };
+
+        // Steps the reference never had get cells of their own, after its.
+        let mut seen: BTreeMap<(Place, Place), u64> = BTreeMap::new();
+        for (from, to) in new.iter().flat_map(steps) {
+            *seen.entry((from.map(str::to_string), to.map(str::to_string))).or_default() += 1;
+        }
+        let (mut row, mut rows) = (self.order.row.clone(), self.rows.clone());
+        let (mut counts, mut all) = (vec![0u64; row.len()], self.order.total.clone());
+        let mut named: Vec<(usize, (Place, Place))> = Vec::new();
+        for (key, n) in seen {
+            let cell = match self.cells.get(&key) {
+                Some(&cell) => cell as usize,
+                None => {
+                    let next = rows.len() as u32;
+                    row.push(*rows.entry(key.0.clone()).or_insert(next));
+                    counts.push(0);
+                    all.push(0);
+                    row.len() - 1
+                }
+            };
+            counts[cell] = n;
+            all[cell] += n;
+            named.push((cell, key));
+        }
+        let by_cell = parts(&row, rows.len(), &counts, &all);
+        let mut order = judge(by_cell.iter().sum(), &self.order);
+        let (mut of_new, mut of_all) = (vec![0u64; rows.len()], vec![0u64; rows.len()]);
+        for (c, &r) in row.iter().enumerate() {
+            of_new[r as usize] += counts[c];
+            of_all[r as usize] += all[c];
+        }
+        let names: FxHashMap<usize, &(Place, Place)> = self.cells.iter().map(|(k, &c)| (c as usize, k)).chain(named.iter().map(|(c, k)| (*c, k))).collect();
+        let share = |n: u64, of: u64| if of == 0 { 0.0 } else { n as f64 / of as f64 };
+        order.steps = greatest(&by_cell, params.top).into_iter().map(|c| {
+            let ((from, to), r) = (names[&c], row[c] as usize);
+            StepChange {
+                from: from.clone(), to: to.clone(), part: by_cell[c],
+                reference: share(all[c] - counts[c], of_all[r] - of_new[r]), new: share(counts[c], of_new[r]), new_count: counts[c],
+            }
+        }).collect();
+        let mut change = Change {
+            reference_workflows: self.order.workflows.len() as u64, new_workflows: size as u64, stretches: (self.order.workflows.len() / size) as u64,
+            order, timing: None, new_steps_without_bins: 0, rate: None,
+        };
+        let Some(bins) = &self.bins else { return Ok(change) };
+
+        let mut counts = vec![0u64; self.timing.total.len()];
+        let mut durations: Vec<Vec<i64>> = vec![Vec::new(); bins.steps.len()];
+        for (from, to, duration) in new.iter().flat_map(timed_steps) {
+            match bins.step(from, to) {
+                Some(s) => {
+                    counts[s * self.width + bins.steps[s].edges.partition_point(|&e| e < duration)] += 1;
+                    durations[s].push(duration);
+                }
+                None => change.new_steps_without_bins += 1,
+            }
+        }
+        let all: Vec<u64> = counts.iter().zip(&self.timing.total).map(|(a, b)| a + b).collect();
+        let by_cell = parts(&self.timing.row, self.timing.rows, &counts, &all);
+        let by_step: Vec<f64> = by_cell.chunks(self.width).map(|c| c.iter().sum()).collect();
+        let mut timing = judge(by_cell.iter().sum(), &self.timing);
+        if durations.iter().zip(&self.durations).all(|(new, old)| new.is_empty() || old.is_empty()) {
+            timing.changed = None;
+        }
+        timing.steps = greatest(&by_step, params.top).into_iter().map(|s| StepChange {
+            from: Some(bins.steps[s].from.clone()), to: Some(bins.steps[s].to.clone()), part: by_step[s],
+            reference: self.durations[s][(self.durations[s].len() - 1) / 2] as f64, new_count: durations[s].len() as u64, new: median(&mut durations[s]) as f64,
+        }).collect();
+        change.timing = Some(timing);
+
+        let (first, last) = (new.iter().map(start).min(), new.iter().map(start).max());
+        if let (Some(first), Some(last), true) = (first, last, size >= 2 && change.stretches > 0) {
+            let mut speeds: Vec<f64> = self.starts.chunks_exact(size).map(|s| speed(s[0], s[size - 1], size)).collect();
+            speeds.sort_by(f64::total_cmp);
+            let new = speed(first, last, size);
+            // Each side for itself: a stretch that was very slow says
+            // nothing about how unusual it is to be fast.
+            let (faster, slower) = (speeds.iter().filter(|&&s| s >= new - 1e-12).count(), speeds.iter().filter(|&&s| s <= new + 1e-12).count());
+            let middle = (speeds[(speeds.len() - 1) / 2] + speeds[speeds.len() / 2]) / 2.0;
+            change.rate = Some(answer((new - middle).exp(), faster.min(slower), speeds.len(), 2.0, params.alpha));
+        }
+        Ok(change)
+    }
 }

@@ -4,7 +4,7 @@
         [--pair REFERENCE:NEW ...] [--report FILE]
 
 The training events of one seed are the reference; duration bins are fitted
-on them. New windows of 300 workflows are cut from the training events of
+on them. New windows of 150 workflows are cut from the training events of
 another seed, and in each exactly one thing is changed:
 
 * nothing; or only the order in which the lines are stored;
@@ -20,8 +20,10 @@ rival without KUTE: the median wait, the starts per hour and the share of
 waits that end in a failure, each called changed when it lies further from
 the middle than all but 1% of the reference's own windows.
 
-Everything was settled before the first run: 4 bins, steps seen 20 times,
-windows of 300, one alarm in a hundred for each question.
+Settled before any run: 4 bins, steps seen 20 times, one alarm in a hundred
+for each question. A first version drew workflows at random and used windows
+of 300; seeds 1 to 4 showed its faults (GROUPED.md). The seeds here were
+first made after it was replaced.
 """
 import argparse
 import collections
@@ -35,9 +37,9 @@ import time
 import ui_events as ui
 from grouped import REPO, source
 
-WINDOW = 300
+WINDOW = 150
 ALPHA = 0.01
-PAIRS = ("1:2", "2:3", "3:4", "4:1")
+PAIRS = ("5:6", "6:7", "7:8", "8:5")
 FACTORS = (1.1, 1.25, 1.5, 2)
 SHARES = (0.05, 0.1, 0.2, 0.4)
 QUESTIONS = ("order", "timing", "rate")

@@ -6,7 +6,7 @@
 //!   more often than their parts predict, each with support and evidence.
 //! * [`savings::rank_by_savings`] orders them by what they save on other data.
 //! * [`evaluate`] counts the same patterns in held-out data.
-//! * [`change::compare`] asks whether a stream of workflows has changed in
+//! * [`change::Reference::compare`] asks whether a stream of workflows has changed in
 //!   order, in timing or in rate.
 //! * [`shuffled`] builds a control corpus with the same symbol frequencies
 //!   and no order; discovery on it shows what chance alone produces.

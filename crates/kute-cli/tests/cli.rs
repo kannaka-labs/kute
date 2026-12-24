@@ -471,16 +471,16 @@ fn events_bins_and_compare_tell_timing_from_order() {
         lines
     };
     let write = |name: &str, lines: Vec<String>| std::fs::write(dir.join(name), lines.concat()).unwrap();
-    write("before.jsonl", events(0, 3000, 1, "ready"));
-    write("same.jsonl", events(3000, 30, 1, "ready"));
+    write("before.jsonl", events(0, 6000, 1, "ready"));
+    write("same.jsonl", events(6000, 30, 1, "ready"));
     // The same events, stored backwards.
-    write("stored.jsonl", events(3000, 30, 1, "ready").into_iter().rev().collect());
-    write("slow.jsonl", events(3000, 30, 2, "ready"));
-    write("other.jsonl", events(3000, 30, 1, "failed"));
+    write("stored.jsonl", events(6000, 30, 1, "ready").into_iter().rev().collect());
+    write("slow.jsonl", events(6000, 30, 2, "ready"));
+    write("other.jsonl", events(6000, 30, 1, "failed"));
     std::fs::write(dir.join("s.json"), r#"{"symbol_field":"e","group_fields":["w"],"sequence_field":"seq","time_field":"ms","time_unit":"milliseconds"}"#).unwrap();
 
     let report = ok(&dir, &["events", "bins", "--input", "before.jsonl", "--grouped-schema", "s.json", "--output", "bins.json"]);
-    assert_eq!([&report["workflows"], &report["steps"], &report["steps_seen"]], [3000, 2, 6000]);
+    assert_eq!([&report["workflows"], &report["steps"], &report["steps_seen"]], [6000, 2, 12000]);
     let compare = ["events", "compare", "--reference", "before.jsonl", "--grouped-schema", "s.json", "--input", "same.jsonl", "stored.jsonl", "slow.jsonl", "other.jsonl"];
     let report = ok(&dir, &[&compare[..], &["--duration-bins", "bins.json"]].concat());
     let answers = |i: usize| ["order", "timing", "rate"].map(|q| report["inputs"][i]["change"][q]["changed"].as_bool());

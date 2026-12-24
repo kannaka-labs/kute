@@ -1,4 +1,4 @@
-use kute_discover::change::{compare, Change, ChangeParams, DurationBins, Run, Workflow};
+use kute_discover::change::{Change, ChangeParams, DurationBins, Reference, Run, Workflow};
 
 fn run(names: &str, start: i64, deltas: &[i64]) -> Run {
     let times = deltas.iter().scan(start, |t, d| {
@@ -26,7 +26,7 @@ fn stream(n: usize, salt: u64) -> Vec<Workflow> {
 
 fn ask(reference: &[Workflow], new: &[Workflow]) -> Change {
     let bins = DurationBins::fit(reference, "milliseconds", 4, 20).unwrap();
-    compare(reference, new, Some(&bins), &ChangeParams::default()).unwrap()
+    Reference::new(reference, Some(bins)).unwrap().compare(new, &ChangeParams::default()).unwrap()
 }
 
 fn answers(c: &Change) -> [Option<bool>; 3] {
@@ -42,7 +42,7 @@ fn retimed(stream: &[Workflow], start: impl Fn(i64) -> i64, step: impl Fn(i64) -
 
 #[test]
 fn each_change_is_seen_by_its_own_question() {
-    let (reference, new) = (stream(20_000, 1), stream(150, 2));
+    let (reference, new) = (stream(30_000, 1), stream(150, 2));
     assert_eq!(answers(&ask(&reference, &new)), [Some(false); 3]);
 
     let slow = ask(&reference, &retimed(&new, |s| s, |d| d * 2));
@@ -77,10 +77,11 @@ fn storage_order_changes_nothing() {
 fn false_alarms_are_about_as_rare_as_asked_for() {
     let reference = stream(4_000, 1);
     let bins = DurationBins::fit(&stream(4_000, 7), "milliseconds", 4, 20).unwrap();
-    let params = ChangeParams { draws: 199, alpha: 0.05, ..ChangeParams::default() };
+    let reference = Reference::new(&reference, Some(bins)).unwrap();
+    let params = ChangeParams { alpha: 0.05, ..ChangeParams::default() };
     let mut alarms = [0; 3];
     for salt in 0..200 {
-        let c = compare(&reference, &stream(40, 1000 + salt), Some(&bins), &params).unwrap();
+        let c = reference.compare(&stream(40, 1000 + salt), &params).unwrap();
         for (n, a) in alarms.iter_mut().zip(answers(&c)) {
             *n += (a == Some(true)) as u32;
         }
@@ -111,23 +112,56 @@ fn bins_are_fitted_by_step_and_never_over_a_gap() {
 }
 
 #[test]
+fn neighbours_that_resemble_each_other_are_no_alarm() {
+    // Failures come in spells of about a hundred workflows. Drawn one by
+    // one, workflows would make almost every stretch look unusual.
+    let spells = |n: usize, salt: u64| {
+        let mut out = stream(n, salt);
+        for (i, w) in out.iter_mut().enumerate() {
+            let spell = (i as u64 / 100 + salt).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 61;
+            w[0].symbols[2] = if (i as u64 % 8) < spell { "failed" } else { "ready" }.into();
+        }
+        out
+    };
+    let bins = DurationBins::fit(&spells(10_000, 1), "milliseconds", 4, 20).unwrap();
+    let reference = Reference::new(&spells(10_000, 1), Some(bins)).unwrap();
+    let alarms = (0..100).filter(|salt| reference.compare(&spells(100, 50 + salt), &ChangeParams::default()).unwrap().order.changed.unwrap()).count();
+    assert!(alarms <= 15, "{alarms}");
+}
+
+#[test]
+fn a_slow_stretch_does_not_hide_a_fast_stream() {
+    let mut reference = stream(30_000, 1);
+    // Nothing starts for a long time in the middle.
+    for w in &mut reference[15_050..] {
+        w[0].times.iter_mut().for_each(|t| *t += 1_000_000_000);
+    }
+    let fast = retimed(&stream(150, 2), |s| s / 3, |d| d);
+    assert_eq!(answers(&ask(&reference, &fast)), [Some(false), Some(false), Some(true)]);
+}
+
+#[test]
 fn too_little_is_not_an_answer_and_bad_input_is_an_error() {
     let (reference, new) = (stream(300, 1), stream(100, 2));
     let c = ask(&reference, &new);
     // Three stretches of the reference cannot show one in a hundred.
-    assert_eq!((c.rate.as_ref().unwrap().changed, c.rate.as_ref().unwrap().least_p_value), (None, 0.25));
+    assert_eq!((answers(&c), c.stretches), ([None; 3], 3));
+    assert_eq!((c.order.least_p_value, c.rate.unwrap().least_p_value), (0.25, 0.5));
     assert!(ask(&new, &reference).rate.is_none());
     let bins = DurationBins::fit(&reference, "milliseconds", 4, 20).unwrap();
+    let earlier = Reference::new(&reference, Some(bins.clone())).unwrap();
+    let often = ChangeParams { alpha: 0.1, ..ChangeParams::default() };
     let other: Vec<Workflow> = (0..20).map(|i| vec![run("x y", i, &[0, 3])]).collect();
-    let c = compare(&reference, &other, Some(&bins), &ChangeParams::default()).unwrap();
+    let c = earlier.compare(&other, &often).unwrap();
     assert_eq!((c.order.changed, c.timing.unwrap().changed, c.new_steps_without_bins), (Some(true), None, 20));
+    assert_eq!(c.order.steps[0].reference, 0.0);
 
     let untimed = |s: &[Workflow]| s.iter().map(|w| vec![Run { times: vec![], ..w[0].clone() }]).collect::<Vec<_>>();
-    let c = compare(&untimed(&reference), &untimed(&new), None, &ChangeParams::default()).unwrap();
-    assert!(c.order.changed == Some(false) && c.timing.is_none() && c.rate.is_none());
-    let fails = |r: &[Workflow], n: &[Workflow]| compare(r, n, Some(&bins), &ChangeParams::default()).is_err();
-    assert!(fails(&reference, &untimed(&new)) && fails(&reference, &[]) && fails(&[], &new) && fails(&reference, &[vec![]]));
-    assert!(fails(&reference, &[vec![run("a b", 5, &[0, -1])]]));
-    assert!(compare(&reference, &new, None, &ChangeParams::default()).is_err());
+    let c = Reference::new(&untimed(&reference), None).unwrap().compare(&untimed(&new[..10]), &often).unwrap();
+    assert!(c.order.changed.is_some() && c.timing.is_none() && c.rate.is_none());
+    let fails = |new: &[Workflow]| earlier.compare(new, &often).is_err();
+    assert!(fails(&untimed(&new)) && fails(&[]) && fails(&[vec![]]) && fails(&[vec![run("a b", 5, &[0, -1])]]));
+    assert!(earlier.compare(&new, &ChangeParams { alpha: 1.0, top: 5 }).is_err());
+    assert!(Reference::new(&reference, None).is_err() && Reference::new(&[], Some(bins)).is_err());
     assert!(DurationBins::fit(&reference, "s", 1, 20).is_err() && DurationBins::fit(&untimed(&reference), "s", 4, 20).is_err());
 }

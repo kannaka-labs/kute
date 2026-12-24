@@ -810,8 +810,9 @@ enum EventsAction {
     /// Say whether new events differ from earlier ones, separately in their
     /// order, in the time between them and in how fast records start.
     Compare {
-        /// Earlier events, JSON Lines. Needs many more records than an
-        /// input for an answer about the rate.
+        /// Earlier events, JSON Lines. At one false alarm in a hundred it
+        /// needs 99 times the records of an input, and 199 times for an
+        /// answer about the rate.
         #[arg(long)]
         reference: PathBuf,
         /// New events. Each file is compared on its own.
@@ -831,11 +832,6 @@ enum EventsAction {
         /// on every input.
         #[arg(long, default_value_t = 0.01)]
         alpha: f64,
-        /// Random draws behind the order and timing answers.
-        #[arg(long, default_value_t = 999)]
-        draws: u32,
-        #[arg(long, default_value_t = 0)]
-        seed: u64,
         /// Steps named under an answer.
         #[arg(long, default_value_t = 5)]
         top: usize,
@@ -2460,7 +2456,7 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                 std::fs::write(&output, serde_json::to_vec_pretty(&fitted)?)?;
                 print(&json!({ "output": output, "time_unit": unit, "workflows": fitted.workflows, "steps": fitted.steps.len(), "steps_seen": fitted.steps_seen, "steps_left_out": fitted.steps_left_out }))
             }
-            EventsAction::Compare { reference, input, grouped_schema, allow_open, duration_bins, alpha, draws, seed, top } => {
+            EventsAction::Compare { reference, input, grouped_schema, allow_open, duration_bins, alpha, top } => {
                 let schema = load_grouped_schema(&grouped_schema)?;
                 let earlier = read_workflows(&schema, allow_open, &reference)?;
                 let (bins, fitted_on) = match (duration_bins, schema.time_field.is_some()) {
@@ -2468,13 +2464,14 @@ fn run(engine: Engine, cli: Cli) -> kute::Result<()> {
                     (None, true) => (Some(DurationBins::fit(&earlier, &unit_name(&schema)?, 4, 20)?), json!("the reference")),
                     (None, false) => (None, json!(null)),
                 };
-                let params = ChangeParams { draws, seed, alpha, top };
+                let params = ChangeParams { alpha, top };
+                let earlier = change::Reference::new(&earlier, bins)?;
                 let mut inputs = Vec::new();
                 for path in &input {
-                    let change = change::compare(&earlier, &read_workflows(&schema, allow_open, path)?, bins.as_ref(), &params)?;
+                    let change = earlier.compare(&read_workflows(&schema, allow_open, path)?, &params)?;
                     inputs.push(json!({ "input": path, "change": change }));
                 }
-                print(&json!({ "reference": reference, "alpha": alpha, "draws": draws, "seed": seed, "time_unit": schema.time_unit, "duration_bins": fitted_on, "inputs": inputs }))
+                print(&json!({ "reference": reference, "alpha": alpha, "time_unit": schema.time_unit, "duration_bins": fitted_on, "inputs": inputs }))
             }
         },
         Command::Signals { action } => match action {
